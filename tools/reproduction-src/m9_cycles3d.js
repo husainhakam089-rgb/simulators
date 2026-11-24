@@ -113,27 +113,33 @@ ICON3.prPSD = [ICON3.prPCD[0], ICON3.prPCD[1], ICON3.prPCD[2],
   () => para3([-0.24, 0, 0], 1).concat(para3([0.24, 0, 0], 1), [[B3(0.06, [-0.24, -0.03, 0.1]), '#f7941d'], [B3(0.06, [0.24, -0.03, 0.1]), '#7a5ad6']]),
   ICON3.prPCD[6]];
 function cycModel(v){ return function(B){
-  const D = CYC[v], ST = D.stages(), n = ST.length, R = 2.6;
-  const ang = i => Math.PI / 2 - i * 2 * Math.PI / n, P = i => [Math.cos(ang(i)) * R, Math.sin(ang(i)) * R, 0];
+  const D = CYC[v], ST = D.stages(), n = ST.length, R = 2.6, VERT = !D.loop, SPV = 2.4;
+  /* الدورات (الحزاز والسرخس وتعاقب الأجيال) حلقة؛ الباقي عمود طولي من الأعلى للأسفل والكاميرا تتبع المحطة الحالية */
+  const ang = i => Math.PI / 2 - i * 2 * Math.PI / n, P = i => VERT ? [0, -i * SPV, 0] : [Math.cos(ang(i)) * R, Math.sin(ang(i)) * R, 0];
   const xf = (m, s, at) => { const p = new Array(m.p.length); for (let k = 0; k < m.p.length; k += 3){ p[k] = m.p[k] * s + at[0]; p[k + 1] = m.p[k + 1] * s + at[1]; p[k + 2] = m.p[k + 2] * s + at[2]; } return { p, n: m.n, l: m.l, i: m.i }; };
   const IC = ICON3[v] || [];
-  const S0 = 1.3, S1 = 1.65;
+  const S0 = VERT ? 1.75 : 1.45, S1 = VERT ? 2.05 : 1.8;
   const nodes = ST.map((_, i) => { const at = P(i), bub = B3(0.48, [0, 0, 0], 16);
     const objs = [{ m: bub, o: B.add(xf(bub, S0, at), { part: D.N[i].id, color: D.col, alpha: 0.16, rim: 1.2, rimColor: '#ffffff', shell: { size: 1.3 }, pop: false, center: at }) }];
     (IC[i] ? IC[i]() : [[B3(0.2, [0, 0, 0]), D.col]]).forEach(([m, c, o]) => objs.push({ m, o: B.add(xf(m, S0, at), Object.assign({ part: D.N[i].id, color: c, rim: 0.8, rimColor: '#ffffff', pop: false, center: at }, o || {})) }));
     return { i, at, objs }; });
-  const arcPts = (i, j) => { const a0 = ang(i) - 0.3, a1 = (j > i ? ang(j) : ang(j) - 2 * Math.PI) + 0.3, pts = []; for (let k = 0; k <= 16; k++){ const a = a0 + (a1 - a0) * k / 16; pts.push([Math.cos(a) * R, Math.sin(a) * R, -0.3]); } return pts; };
+  const arcPts = (i, j) => { if (VERT){ const pts = []; for (let k = 0; k <= 8; k++) pts.push([0, -i * SPV - 0.95 - (SPV - 1.9) * k / 8, -0.2]); return pts; } const a0 = ang(i) - 0.3, a1 = (j > i ? ang(j) : ang(j) - 2 * Math.PI) + 0.3, pts = []; for (let k = 0; k <= 16; k++){ const a = a0 + (a1 - a0) * k / 16; pts.push([Math.cos(a) * R, Math.sin(a) * R, -0.3]); } return pts; };
   const arrow = pts => { const e = pts[pts.length - 1], d = norm([e[0] - pts[pts.length - 3][0], e[1] - pts[pts.length - 3][1], 0]);
     return merge([tube({ pts: pts.slice(0, -1), r: 0.045, sides: 6 }), place(ellipsoid({ r: [0.11, 0.22, 0.11], rows: 5, cols: 8, disp: q => 1 - 0.85 * Math.max(0, q[1]) }), { at: add(e, mul(d, -0.1)), dir: d })]); };
   const arrs = []; for (let i = 0; i < n - 1; i++) arrs.push({ to: i + 1, o: B.add(arrow(arcPts(i, i + 1)), { color: '#e8e0d0', rim: 0.5, pop: false }) });
   if (D.loop) arrs.push({ to: 0, o: B.add(arrow(arcPts(n - 1, 0)), { color: '#e8e0d0', rim: 0.5, pop: false }) });
-  D.N.forEach((nd, i) => { const p = P(i); B.caption(add(p, [0, -0.8, 0]), () => wrapName((STG.idx === i ? '◀ ' : '') + (i + 1) + ' · ' + nd.n + (STG.idx === i ? ' ▶' : ''), 20).slice(0, 2));
+  if (VERT) D.N.forEach((nd, i) => { const p = P(i); B.caption(add(p, [1.25, 0.1, 0]), () => wrapName((STG.idx === i ? '◀ ' : '') + (i + 1) + ' · ' + nd.n, 18).slice(0, 3));
+    if (nd.via && i > 0) B.caption([-1.15, -(i - 0.5) * SPV, 0.2], () => wrapName(nd.via + ' ⬇', 16).slice(0, 2)); });
+  else D.N.forEach((nd, i) => { const p = P(i); B.caption(add(p, [0, -0.85, 0]), () => wrapName((STG.idx === i ? '◀ ' : '') + (i + 1) + ' · ' + nd.n + (STG.idx === i ? ' ▶' : ''), 20).slice(0, 2));
     /* اسم العملية على السهم الداخل للمحطة */
     if (nd.via && (i > 0 || D.loop)){ const am = (ang(i) + (i > 0 ? ang(i - 1) : ang(n - 1) - 2 * Math.PI)) / 2; B.caption([Math.cos(am) * (R + 0.72), Math.sin(am) * (R + 0.72), 0.2], () => ['➜ ' + nd.via]); } });
-  B.caption([0, 0.35, 0], () => [D.title]);
-  B.caption([0, -0.1, 0], () => wrapName((ST[STG.idx] || {}).n || '', 28));
+  if (VERT) B.caption([0, 1.35, 0], () => [D.title]);
+  else { B.caption([0, 0.35, 0], () => [D.title]); B.caption([0, -0.1, 0], () => wrapName((ST[STG.idx] || {}).n || '', 28)); }
   let last = -1; const hot = G3.hex('#ffd98a'), cold = G3.hex('#e8e0d0');
-  return { dist: 15, yaw: 0, pitch: 0.06, target: [0, -0.35, 0], live2d: true,
+  const fsK = () => document.body.classList.contains('fs') ? 0.82 : 1;
+  return { dist: VERT ? 8.6 : 15, yaw: 0, pitch: 0.06, target: VERT ? [0.1, 0, 0] : [0, -0.35, 0], live2d: true,
+    tools: VERT ? ['cycAll'] : undefined,
+    camGoal: VERT ? () => toolState.cycAll ? { yaw: 0, pitch: 0.04, dist: 4 + n * SPV * 1.45, target: [0.1, -(n - 1) * SPV / 2, 0] } : ({ yaw: 0, pitch: 0.06, dist: 8.6 * fsK(), target: [0.1, -(STG.idx > 0 ? STG.idx - 1 + Math.min(1, STG.k * 2) : 0) * SPV, 0] }) : null,
     anim(t){ const s = STG.idx;
       if (s !== last){ last = s; nodes.forEach(N => N.objs.forEach(R2 => { B.update(R2.o, xf(R2.m, N.i === s ? S1 : S0, N.at)); if (!R2.o.shell){ if (R2.o.base === undefined) R2.o.base = R2.o.alpha; R2.o.alpha = N.i <= s ? R2.o.base : R2.o.base * 0.7; } }));
         arrs.forEach(A => { A.o.col = A.to === s ? hot : cold; }); }

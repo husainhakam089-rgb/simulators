@@ -219,8 +219,61 @@ const CYC_ICON = {
 };
 
 const CYC_SC = { ispermD: 1.12, ieggD: 1.1, flVPollenD: 1.12, prPCD: 1.5, prPSD: 1.5 };
+/* ── المخطط الطولي: المحطات عمود من الأعلى للأسفل، الرسم كبير داخل دائرة واسمه بجانبه، وعلى السهم النازل
+   اسم العملية. «الكاميرا» تتبع المحطة الحالية وتكبّر أكثر بملء الشاشة، وزر «المخطط كله» يعرض العمود كاملاً ── */
+function cycViewV(v){
+  const D = CYC[v], ST = D.stages(), n = ST.length, X0 = 560, Y0 = 130, SPC = 250, NR = 92;
+  const Y = i => Y0 + i * SPC, H = Y(n - 1) + NR + 60;
+  const IC = CYC_ICON[v] || [], K = (CYC_SC[v] || 1.3) * 1.42;
+  let arrows = '', vias = '';
+  for (let j = 1; j < n; j++){ const y0 = Y(j - 1) + NR + 8, y1 = Y(j) - NR - 8, nd = D.N[j];
+    arrows += `<g class="cycArc" data-to="${j}"><path d="M${X0},${y0} L${X0},${y1 - 12}" fill="none" stroke="#e8e0d0" stroke-width="5" stroke-linecap="round" stroke-dasharray="12 7"/><path d="M${X0},${y1} L${X0 - 11},${y1 - 16} L${X0 + 11},${y1 - 16}Z" fill="#e8e0d0"/></g>`;
+    if (nd.via){ const L = wrapName(nd.via, 16).slice(0, 3), w = Math.max(...L.map(l => l.length)) * 8.4 + 22, hh = L.length * 19 + 12, lx = X0 - 30 - w / 2, ly = (y0 + y1) / 2;
+      const inner = `<rect x="${n2(lx - w / 2)}" y="${n2(ly - hh / 2)}" width="${n2(w)}" height="${hh}" rx="10" fill="rgba(24,18,36,.94)" stroke="#ffd98a" stroke-width="1.6"/>` +
+        `<text x="${n2(lx)}" y="${n2(ly - hh / 2 + 20)}" text-anchor="middle" font-size="15.5" font-weight="700" fill="#ffd98a">${L.map((l, k) => `<tspan x="${n2(lx)}" dy="${k ? 19 : 0}">${l}</tspan>`).join('')}</text>`;
+      vias += `<g class="cycVia" data-to="${j}">${nd.vid ? part(nd.vid, inner) : `<g pointer-events="none">${inner}</g>`}</g>`; } }
+  const nodes = D.N.map((nd, i) => { const x = X0, y = Y(i), L = wrapName(nd.n, 17).slice(0, 3), ic = IC[i] ? IC[i]() : '';
+    const cw = 268, ch = L.length * 24 + 22, cx = x + NR + 18;
+    return `<g class="cycNode" data-i="${i}" data-x="${x}" data-y="${y}"><circle class="cycRip" cx="${x}" cy="${y}" r="${NR}" fill="none" stroke="${D.col}" stroke-width="3" opacity="0" pointer-events="none"/>${part(nd.id, `<circle cx="${x}" cy="${y}" r="${NR}" fill="#1c1626" fill-opacity=".94" stroke="${D.col}" stroke-width="3.5"/>
+      <circle class="cycTint" cx="${x}" cy="${y}" r="${NR - 3}" fill="${D.col}" fill-opacity=".14"/>
+      <clipPath id="cycVCl${i}"><circle cx="${x}" cy="${y}" r="${NR - 4}"/></clipPath><g clip-path="url(#cycVCl${i})"><g transform="translate(${x},${n2(y - 2)}) scale(${n2(K)})">${ic}</g></g>
+      <rect class="cycCard" x="${cx}" y="${n2(y - ch / 2)}" width="${cw}" height="${ch}" rx="14" fill="rgba(16,12,24,.92)" stroke="${D.col}" stroke-width="1.8"/>
+      <text x="${cx + cw / 2}" y="${n2(y - ch / 2 + 30)}" text-anchor="middle" font-size="19" font-weight="800" fill="#fff6e6">${L.map((l, k) => `<tspan x="${cx + cw / 2}" dy="${k ? 24 : 0}">${l}</tspan>`).join('')}</text>`)}
+      <circle cx="${n2(x - NR * 0.74)}" cy="${n2(y - NR * 0.74)}" r="17" fill="#ffd98a" stroke="#5a4a3a" stroke-width="2"/><text x="${n2(x - NR * 0.74)}" y="${n2(y - NR * 0.74 + 6)}" text-anchor="middle" font-size="18" font-weight="800" fill="#2a1a10" pointer-events="none">${i + 1}</text></g>`; }).join('');
+  const marks = `<text class="cap" x="${X0}" y="${Y0 - NR - 16}" text-anchor="middle" fill="#9fe08a">البداية ⬇</text><text class="cap" x="${X0}" y="${Y(n - 1) + NR + 34}" text-anchor="middle" fill="#ffb0a0">النهاية</text>`;
+  const body = `<g id="cycCam"><text class="cap" x="${X0 + NR + 152}" y="${Y0 - NR - 16}" text-anchor="middle" fill="#ffd98a">مخطط ${D.title}</text>${arrows}${nodes}${vias}${marks}
+    <g id="cycTok" opacity="0" pointer-events="none"><circle r="12" fill="#fff" opacity=".25"/><circle r="7" fill="#ffd98a" stroke="#fff" stroke-width="2"/></g></g>`;
+  const ctl = stageCtl(ST, { dur: n * 5 });
+  const cam = { y: Y0, s: 1 };
+  return {
+    body, stages: ST, parts: [],
+    tools: [{ id: 'cycBack', label: '▶ عرض العملية' }, { id: 'cycAll', label: 'المخطط كله', toggle: true }].concat(ctl.tools),
+    init(){ ctl.start(); cycKeep(); cam.y = Y(STG.idx || 0) + 10; },
+    onSlider: x => ctl.onSlider(x), onTool: id => { if (id === 'cycBack') cycSwitch(v.slice(0, -1), (D.N[STG.idx].from[0] + Math.min(STG.k, 0.98)) / D.st().length); else ctl.onTool(id); },
+    tick(dt, t, a){
+      ctl.tick(dt); const s = STG.idx, k = STG.k, e = s > 0 ? Math.min(1, k * 2) : 1, fs = document.body.classList.contains('fs');
+      /* الكاميرا: تتبع المحطة (تنزل من السابقة للحالية مع السهم)، أو تعرض العمود كله */
+      const all = a.tool('cycAll'), gy = all ? H / 2 : (s > 0 ? Y(s - 1) + (Y(s) - Y(s - 1)) * e : Y(0)) + 10;
+      const gs = all ? Math.min(1, 640 / H) : (fs ? 1.4 : 1.12), q = Math.min(1, dt * 3.5);
+      cam.y += (gy - cam.y) * q; cam.s += (gs - cam.s) * q;
+      const cx = VB.x + VB.w * (all ? 0.5 : 0.55), cmid = X0 + 70, cy = all ? 335 : 318;
+      const g = a.el('#cycCam'); if (g) g.setAttribute('transform', `translate(${n2(cx - cmid * cam.s)},${n2(cy - cam.y * cam.s)}) scale(${n2(cam.s)})`);
+      a.all('.cycNode').forEach(gn => { const i = +gn.dataset.i, on = i === s, c = gn.querySelector('[data-part] circle'), tn = gn.querySelector('.cycTint'), x = +gn.dataset.x, y = +gn.dataset.y;
+        const sc = on ? 1.03 + 0.03 * Math.sin(t * 5) : 1; gn.setAttribute('transform', `translate(${x},${y}) scale(${n2(sc)}) translate(${-x},${-y})`);
+        const rp = gn.querySelector('.cycRip'); if (rp){ const qq = (t * 0.8) % 1; rp.setAttribute('r', n2(NR + qq * 28)); rp.setAttribute('opacity', on ? n2(0.8 * (1 - qq)) : 0); }
+        gn.setAttribute('opacity', i <= s ? 1 : 0.6); if (tn) tn.setAttribute('fill-opacity', on ? '.34' : '.12'); c.setAttribute('stroke-width', on ? 6 : 3.5);
+        c.style.filter = on ? `drop-shadow(0 0 ${n2(6 + 4 * Math.sin(t * 4))}px ${D.col})` : ''; });
+      a.all('.cycArc').forEach(gq => { const to = +gq.dataset.to, on = to === s; gq.setAttribute('opacity', to <= s ? 1 : 0.35);
+        gq.querySelectorAll('path').forEach(p => { if (p.getAttribute('fill') === 'none'){ p.setAttribute('stroke', on ? '#ffd98a' : '#e8e0d0'); p.setAttribute('stroke-dashoffset', n2(-(t * (on ? 60 : 25)) % 19)); } else p.setAttribute('fill', on ? '#ffd98a' : '#e8e0d0'); }); });
+      a.all('.cycVia').forEach(gq => { const on = +gq.dataset.to === s, r = gq.querySelector('rect'); gq.setAttribute('opacity', +gq.dataset.to <= s ? 1 : 0.5); if (r){ r.setAttribute('fill', on ? 'rgba(90,64,20,.96)' : 'rgba(24,18,36,.94)'); r.setAttribute('stroke-width', on ? 2.6 : 1.6); } });
+      const tk = a.el('#cycTok'); if (tk){ if (s === 0){ tk.setAttribute('opacity', 0); } else { const qq = Math.min(1, k * 1.6), y0 = Y(s - 1) + NR + 8, y1 = Y(s) - NR - 8;
+        tk.setAttribute('opacity', qq < 1 ? 1 : 0); tk.setAttribute('transform', `translate(${X0},${n2(y0 + (y1 - y0) * qq)})`); } }
+    }
+  };
+}
 function cycView(v){
-  const D = CYC[v], ST = D.stages(), n = ST.length, C = [578, 350], R = 250, NR = 74;
+  if (!CYC[v].loop) return cycViewV(v);
+  const D = CYC[v], ST = D.stages(), n = ST.length, C = [578, 350], R = 240, NR = 84;
   const ang = i => (-90 + i * 360 / n) * Math.PI / 180, P = i => [C[0] + Math.cos(ang(i)) * R, C[1] + Math.sin(ang(i)) * R];
   /* أسهم على محيط الدائرة بين المحطات، وعلى كل سهم اسم العملية التي تنقل للمحطة التالية */
   const arc = (i, j) => { const a0 = ang(i) + NR / R * 1.12, a1 = (j > i ? ang(j) : ang(j) + 2 * Math.PI) - NR / R * 1.12, pts = [];
@@ -235,7 +288,7 @@ function cycView(v){
       <path d="M${n2(e[0])},${n2(e[1])} L${n2(e[0] - h * Math.cos(an - 0.45))},${n2(e[1] - h * Math.sin(an - 0.45))} L${n2(e[0] - h * Math.cos(an + 0.45))},${n2(e[1] - h * Math.sin(an + 0.45))}Z" fill="#e8e0d0"/></g>${lab}`; };
   let arcs = ''; for (let i = 0; i < n - 1; i++) arcs += arc(i, i + 1); if (D.loop) arcs += arc(n - 1, 0);
   /* المحطات: رسم الشيء كبيراً، واسمه تحته على شريط */
-  const IC = CYC_ICON[v] || [], K = CYC_SC[v] || 1.3;
+  const IC = CYC_ICON[v] || [], K = (CYC_SC[v] || 1.3) * 1.16;
   const nodes = D.N.map((nd, i) => { const [x, y] = P(i), L = wrapName(nd.n, 18).slice(0, 3), ic = IC[i] ? IC[i]() : '';
     const ty = y + NR - 22 - (L.length - 1) * 11, bw = Math.max(...L.map(l => l.length)) * 6.6 + 18, bh = L.length * 14 + 8;
     return `<g class="cycNode" data-i="${i}" data-x="${n2(x)}" data-y="${n2(y)}"><circle class="cycRip" cx="${n2(x)}" cy="${n2(y)}" r="${NR}" fill="none" stroke="${D.col}" stroke-width="3" opacity="0" pointer-events="none"/>${part(nd.id, `<circle cx="${n2(x)}" cy="${n2(y)}" r="${NR}" fill="#1c1626" fill-opacity=".92" stroke="${D.col}" stroke-width="3"/>
@@ -293,4 +346,4 @@ Object.keys(CYC_TABS).forEach(tab => {
     const s = cycView(v); s.rebuildOnRadio = radio; s.tools = VIEWS.map(x => ({ id: x.id, label: x.label, radio, on: x.id === v })).concat(s.tools || []); return s; };
   sc.model3d = () => { const v = SEL[radio]; return CYC[v] && CYC[v].tab === tab ? 'cyc_' + v : om(); };
 });
-Object.assign(CH.toolIcons, Object.fromEntries(Object.keys(CYC).map(v => [v, 'route'])), { cycGo: 'route', cycBack: 'play' });
+Object.assign(CH.toolIcons, Object.fromEntries(Object.keys(CYC).map(v => [v, 'route'])), { cycGo: 'route', cycBack: 'play', cycAll: 'expand' });
