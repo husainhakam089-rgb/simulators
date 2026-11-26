@@ -9786,6 +9786,7 @@ function loadScene(key){
   buildTools(cur.tools || []);
   fitViewBox();
   addHitAreas(svgHost);
+  shadeAll(svgHost);
   bindParts();
   bindLabels();
   flows = cur.flows || [];
@@ -9797,6 +9798,27 @@ function loadScene(key){
   if (cur.init) cur.init(api);
   applyLabelToggle();
   if (window.__v3) window.__v3.sync();
+}
+
+/* تظليل الرسوم: كل شكل بلون مسطّح يأخذ تدرّجاً شعاعياً من لونه نفسه (فاتح أعلى اليسار، غامق عند الحافة)
+   حتى تبين الرسوم مجسّمة مثل رسوم الفصلين الأول والثاني. الأشكال داخل التعريفات والأسماء لا تُمس */
+function shColor(hex, f){
+  let h = hex.slice(1); if (h.length === 3) h = h.split('').map(c => c + c).join('');
+  const n = parseInt(h, 16), C = [n >> 16, (n >> 8) & 255, n & 255].map(c => Math.max(0, Math.min(255, Math.round(f > 0 ? c + (255 - c) * f : c * (1 + f)))));
+  return '#' + C.map(v => v.toString(16).padStart(2, '0')).join('');
+}
+function shadeAll(root){
+  let defs = ''; const made = {};
+  root.querySelectorAll('circle,ellipse,path,rect,polygon').forEach(el => {
+    const f = el.getAttribute('fill');
+    if (!f || !/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(f)) return;
+    if (el.closest('defs,clipPath,mask,pattern,marker,#labelLayer,#fxLayer,[data-flat]')) return;
+    const k = f.slice(1).toLowerCase(), id = 'shd' + k;
+    if (!made[k]){ made[k] = 1;
+      defs += `<radialGradient id="${id}" cx="36%" cy="30%" r="80%"><stop offset="0%" stop-color="${shColor(f, 0.5)}"/><stop offset="45%" stop-color="${f}"/><stop offset="100%" stop-color="${shColor(f, -0.42)}"/></radialGradient>`; }
+    el.setAttribute('fill', `url(#${id})`);
+  });
+  if (defs){ const d = document.createElementNS('http://www.w3.org/2000/svg', 'defs'); d.innerHTML = defs; root.insertBefore(d, root.firstChild); }
 }
 
 /* مناطق ضغط سخية: الأجزاء ذات الخطوط الرفيعة أو النقاط الصغيرة
