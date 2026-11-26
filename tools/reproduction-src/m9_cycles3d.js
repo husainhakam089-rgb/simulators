@@ -117,6 +117,10 @@ function cycModel(v){ return function(B){
   /* الدورات (الحزاز والسرخس وتعاقب الأجيال) حلقة؛ الباقي عمود طولي من الأعلى للأسفل والكاميرا تتبع المحطة الحالية */
   const ang = i => Math.PI / 2 - i * 2 * Math.PI / n, P = i => VERT ? [0, -i * SPV, 0] : [Math.cos(ang(i)) * R, Math.sin(ang(i)) * R, 0];
   const xf = (m, s, at) => { const p = new Array(m.p.length); for (let k = 0; k < m.p.length; k += 3){ p[k] = m.p[k] * s + at[0]; p[k + 1] = m.p[k + 1] * s + at[1]; p[k + 2] = m.p[k + 2] * s + at[2]; } return { p, n: m.n, l: m.l, i: m.i }; };
+  const xfR = (m, sc, at, a) => { const c = Math.cos(a), sn = Math.sin(a), p = new Array(m.p.length), nn = new Array(m.n.length);
+    for (let k = 0; k < m.p.length; k += 3){ const x = m.p[k], z = m.p[k + 2]; p[k] = (x * c + z * sn) * sc + at[0]; p[k + 1] = m.p[k + 1] * sc + at[1]; p[k + 2] = (-x * sn + z * c) * sc + at[2];
+      const nx = m.n[k], nz = m.n[k + 2]; nn[k] = nx * c + nz * sn; nn[k + 1] = m.n[k + 1]; nn[k + 2] = -nx * sn + nz * c; }
+    return { p, n: nn, l: m.l, i: m.i }; };
   const IC = ICON3[v] || [];
   const S0 = VERT ? 1.75 : 1.45, S1 = VERT ? 2.05 : 1.8;
   const nodes = ST.map((_, i) => { const at = P(i), bub = B3(0.48, [0, 0, 0], 16);
@@ -143,7 +147,9 @@ function cycModel(v){ return function(B){
     anim(t){ const s = STG.idx;
       if (s !== last){ last = s; nodes.forEach(N => N.objs.forEach(R2 => { B.update(R2.o, xf(R2.m, N.i === s ? S1 : S0, N.at)); if (!R2.o.shell){ if (R2.o.base === undefined) R2.o.base = R2.o.alpha; R2.o.alpha = N.i <= s ? R2.o.base : R2.o.base * 0.7; } }));
         arrs.forEach(A => { A.o.col = A.to === s ? hot : cold; }); }
-      nodes[s].objs.forEach(R2 => { R2.o.glow = 0.45 + 0.4 * Math.sin(t * 4); }); } };
+      /* المحطة الحالية: مجسّمها يدور ببطء ويتمايل حتى يُرى من كل الجهات */
+      const ang = Math.sin(t * 0.9) * 0.9, bob = Math.sin(t * 2.2) * 0.05;
+      nodes[s].objs.forEach(R2 => { R2.o.glow = 0.45 + 0.4 * Math.sin(t * 4); if (!R2.o.shell) B.update(R2.o, xfR(R2.m, S1, add(nodes[s].at, [0, bob, 0]), ang)); }); } };
 }; }
 Object.keys(CYC).forEach(v => { G3.models['cyc_' + v] = cycModel(v); });
 })();

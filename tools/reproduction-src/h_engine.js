@@ -205,7 +205,7 @@ function shadeAll(root){
     if (!f || !/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(f)) return;
     if (el.closest('defs,clipPath,mask,pattern,marker,#labelLayer,#fxLayer,[data-flat]')) return;
     const k = f.slice(1).toLowerCase(), id = 'shd' + k;
-    if (!made[k]){ made[k] = 1;
+    if (!made[k] && !document.getElementById(id)){ made[k] = 1;
       defs += `<radialGradient id="${id}" cx="36%" cy="30%" r="80%"><stop offset="0%" stop-color="${shColor(f, 0.5)}"/><stop offset="45%" stop-color="${f}"/><stop offset="100%" stop-color="${shColor(f, -0.42)}"/></radialGradient>`; }
     el.setAttribute('fill', `url(#${id})`);
   });

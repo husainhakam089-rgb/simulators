@@ -236,7 +236,7 @@ function cycViewV(v){
     const cw = 268, ch = L.length * 24 + 22, cx = x + NR + 18;
     return `<g class="cycNode" data-i="${i}" data-x="${x}" data-y="${y}"><circle class="cycRip" cx="${x}" cy="${y}" r="${NR}" fill="none" stroke="${D.col}" stroke-width="3" opacity="0" pointer-events="none"/>${part(nd.id, `<circle cx="${x}" cy="${y}" r="${NR}" fill="#1c1626" fill-opacity=".94" stroke="${D.col}" stroke-width="3.5"/>
       <circle class="cycTint" cx="${x}" cy="${y}" r="${NR - 3}" fill="${D.col}" fill-opacity=".14"/>
-      <clipPath id="cycVCl${i}"><circle cx="${x}" cy="${y}" r="${NR - 4}"/></clipPath><g clip-path="url(#cycVCl${i})"><g transform="translate(${x},${n2(y - 2)}) scale(${n2(K)})">${ic}</g></g>
+      <clipPath id="cycVCl${i}"><circle cx="${x}" cy="${y}" r="${NR - 4}"/></clipPath><g clip-path="url(#cycVCl${i})"><g class="cycIc" data-i="${i}" transform="translate(${x},${n2(y - 2)}) scale(${n2(K)})">${ic}</g></g>
       <rect class="cycCard" x="${cx}" y="${n2(y - ch / 2)}" width="${cw}" height="${ch}" rx="14" fill="rgba(16,12,24,.92)" stroke="${D.col}" stroke-width="1.8"/>
       <text x="${cx + cw / 2}" y="${n2(y - ch / 2 + 30)}" text-anchor="middle" font-size="19" font-weight="800" fill="#fff6e6">${L.map((l, k) => `<tspan x="${cx + cw / 2}" dy="${k ? 24 : 0}">${l}</tspan>`).join('')}</text>`)}
       <circle cx="${n2(x - NR * 0.74)}" cy="${n2(y - NR * 0.74)}" r="17" fill="#ffd98a" stroke="#5a4a3a" stroke-width="2"/><text x="${n2(x - NR * 0.74)}" y="${n2(y - NR * 0.74 + 6)}" text-anchor="middle" font-size="18" font-weight="800" fill="#2a1a10" pointer-events="none">${i + 1}</text></g>`; }).join('');
@@ -252,6 +252,7 @@ function cycViewV(v){
     onSlider: x => ctl.onSlider(x), onTool: id => { if (id === 'cycBack') cycSwitch(v.slice(0, -1), (D.N[STG.idx].from[0] + Math.min(STG.k, 0.98)) / D.st().length); else ctl.onTool(id); },
     tick(dt, t, a){
       ctl.tick(dt); const s = STG.idx, k = STG.k, e = s > 0 ? Math.min(1, k * 2) : 1, fs = document.body.classList.contains('fs');
+      cycAnimTick(v, a, s, k, t);
       /* الكاميرا: تتبع المحطة (تنزل من السابقة للحالية مع السهم)، أو تعرض العمود كله */
       const all = a.tool('cycAll'), gy = all ? H / 2 : (s > 0 ? Y(s - 1) + (Y(s) - Y(s - 1)) * e : Y(0)) + 10;
       const gs = all ? Math.min(1, 640 / H) : (fs ? 1.4 : 1.12), q = Math.min(1, dt * 3.5);
@@ -293,7 +294,7 @@ function cycView(v){
     const ty = y + NR - 22 - (L.length - 1) * 11, bw = Math.max(...L.map(l => l.length)) * 6.6 + 18, bh = L.length * 14 + 8;
     return `<g class="cycNode" data-i="${i}" data-x="${n2(x)}" data-y="${n2(y)}"><circle class="cycRip" cx="${n2(x)}" cy="${n2(y)}" r="${NR}" fill="none" stroke="${D.col}" stroke-width="3" opacity="0" pointer-events="none"/>${part(nd.id, `<circle cx="${n2(x)}" cy="${n2(y)}" r="${NR}" fill="#1c1626" fill-opacity=".92" stroke="${D.col}" stroke-width="3"/>
       <circle class="cycTint" cx="${n2(x)}" cy="${n2(y)}" r="${NR - 3}" fill="${D.col}" fill-opacity=".14"/>
-      <clipPath id="cycCl${i}"><circle cx="${n2(x)}" cy="${n2(y)}" r="${NR - 4}"/></clipPath><g clip-path="url(#cycCl${i})"><g transform="translate(${n2(x)},${n2(y - 18 - (L.length - 2) * 6)}) scale(${K})">${ic}</g></g>
+      <clipPath id="cycCl${i}"><circle cx="${n2(x)}" cy="${n2(y)}" r="${NR - 4}"/></clipPath><g clip-path="url(#cycCl${i})"><g class="cycIc" data-i="${i}" transform="translate(${n2(x)},${n2(y - 18 - (L.length - 2) * 6)}) scale(${K})">${ic}</g></g>
       <rect x="${n2(x - bw / 2)}" y="${n2(ty - 14)}" width="${n2(bw)}" height="${bh}" rx="9" fill="rgba(16,12,24,.9)" stroke="${D.col}" stroke-width="1.4"/>
       <text x="${n2(x)}" y="${n2(ty)}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff6e6">${L.map((l, k) => `<tspan x="${n2(x)}" dy="${k ? 14 : 0}">${l}</tspan>`).join('')}</text>`)}
       <circle cx="${n2(x + NR * 0.72)}" cy="${n2(y - NR * 0.72)}" r="14" fill="#ffd98a" stroke="#5a4a3a" stroke-width="2"/><text x="${n2(x + NR * 0.72)}" y="${n2(y - NR * 0.72 + 5)}" text-anchor="middle" font-size="15" font-weight="800" fill="#2a1a10" pointer-events="none">${i + 1}</text></g>`; }).join('');
@@ -313,6 +314,7 @@ function cycView(v){
     onSlider: x => ctl.onSlider(x), onTool: id => { if (id === 'cycBack') cycSwitch(v.slice(0, -1), (D.N[STG.idx].from[0] + Math.min(STG.k, 0.98)) / D.st().length); else ctl.onTool(id); },
     tick(dt, t, a){
       ctl.tick(dt); const s = STG.idx, k = STG.k;
+      cycAnimTick(v, a, s, k, t);
       a.all('.cycNode').forEach(g => { const i = +g.dataset.i, on = i === s, c = g.querySelector('[data-part] circle'), tn = g.querySelector('.cycTint'), x = +g.dataset.x, y = +g.dataset.y;
         const sc = on ? 1.04 + 0.04 * Math.sin(t * 5) + 0.1 * Math.max(0, 1 - k * 4) : 1; g.setAttribute('transform', `translate(${x},${y}) scale(${n2(sc)}) translate(${-x},${-y})`);
         const rp = g.querySelector('.cycRip'); if (rp){ const q = (t * 0.8) % 1; rp.setAttribute('r', n2(NR + q * 26)); rp.setAttribute('opacity', on ? n2(0.8 * (1 - q)) : 0); }
