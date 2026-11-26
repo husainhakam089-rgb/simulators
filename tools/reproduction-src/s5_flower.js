@@ -276,8 +276,9 @@ const FL_POLLEN_STAGES = [
 /* كيس لقاح مكبّر: محتواه يتبع المرحلة (خلايا أم ← رباعيات ← أبواغ منفصلة ← حبوب لقاح) */
 const FL_SZ = [[-44, -30], [0, -44], [44, -30], [-44, 14], [0, 2], [44, 14], [-22, 46], [22, 46]];
 function flSacZoom(){
-  let s = part('flPollenSac', `<ellipse cx="0" cy="0" rx="104" ry="92" fill="#6fb85e" stroke="#d4f5c0" stroke-width="3"/><ellipse cx="0" cy="0" rx="86" ry="76" fill="#2f6b3a" stroke="#b8e8a8" stroke-width="3"/>`);
-  const mot = FL_SZ.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="17" fill="${FLC.mother}" stroke="#ffc0b0" stroke-width="1.6"/><circle cx="${x}" cy="${y}" r="6.5" fill="#6a1a1a"/>`).join('');
+  let s = part('flPollenSac', Array.from({ length: 8 }, (_, k) => { const j = 8 - k; return `<ellipse cx="${n2(j * 1.3)}" cy="${n2(j * 2.4)}" rx="104" ry="92" fill="${j === 8 ? '#1f4a22' : '#3f8a3a'}" stroke="${j === 8 ? 'none' : '#2f6f2c'}" opacity="${j === 8 ? 0.55 : 1}"/>`; }).join('') +
+    `<ellipse cx="0" cy="0" rx="104" ry="92" fill="url(#flpFace)" stroke="#e4ffd4" stroke-width="3"/><ellipse cx="0" cy="3" rx="86" ry="76" fill="#0e2a12" opacity=".6"/><ellipse cx="0" cy="0" rx="86" ry="76" fill="url(#flpSac)" stroke="#b8e8a8" stroke-width="3"/>`);
+  const mot = FL_SZ.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="17" fill="url(#flpCell)" stroke="#ffc0b0" stroke-width="1.6"/><circle cx="${x}" cy="${y}" r="6.5" fill="#6a1a1a"/><circle cx="${x - 6}" cy="${y - 7}" r="3.4" fill="#fff" opacity=".45"/>`).join('');
   const sp = (x, y, r) => `<circle cx="${n2(x)}" cy="${n2(y)}" r="${r}" fill="${FLC.mega}" stroke="${FLC.megaL}" stroke-width="1.2"/><circle cx="${n2(x)}" cy="${n2(y)}" r="${n2(r * 0.3)}" fill="#5a2a0a"/>`;
   const tet = FL_SZ.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="18" fill="none" stroke="#ffd0a0" stroke-width="1.2" opacity=".7"/>` + [[-7, -7], [7, -7], [-7, 7], [7, 7]].map(([dx, dy]) => sp(x + dx, y + dy, 7)).join('')).join('');
   const sep = FL_SZ.map(([x, y]) => [[-11, -10], [11, -10], [-11, 10], [11, 10]].map(([dx, dy]) => sp(x + dx * 1.1, y + dy * 1.05, 6.5)).join('')).join('');
@@ -292,7 +293,9 @@ function flPollen(still){
   const X = 720;
   /* السداة الكاملة صغيرة أعلى المشهد */
   const SX = 560, SY = 100;
-  const antherW = `<ellipse cx="${SX - 10}" cy="${SY}" rx="11" ry="34" fill="#d98a2b" stroke="#ffd08a" stroke-width="2"/><ellipse cx="${SX + 10}" cy="${SY}" rx="11" ry="34" fill="#c97a22" stroke="#ffd08a" stroke-width="2"/><line x1="${SX}" y1="${SY - 32}" x2="${SX}" y2="${SY + 32}" stroke="#8a4f12" stroke-width="2"/>`;
+  const antherW = [-1, 1].map(sg => `<ellipse cx="${SX + sg * 10 + 2}" cy="${SY + 3}" rx="11" ry="34" fill="#3a2008" opacity=".45"/><ellipse cx="${SX + sg * 10}" cy="${SY}" rx="11" ry="34" fill="url(#flpAnth)" stroke="#ffd08a" stroke-width="1.6"/>` +
+    `<line x1="${SX + sg * 10}" y1="${SY - 28}" x2="${SX + sg * 10}" y2="${SY + 28}" stroke="#7a420e" stroke-width="1.2" opacity=".7"/><ellipse cx="${SX + sg * 10 - 4}" cy="${SY - 14}" rx="2.6" ry="11" fill="#fff3c8" opacity=".55"/>`).join('') +
+    `<line x1="${SX}" y1="${SY - 32}" x2="${SX}" y2="${SY + 32}" stroke="#6a3a0a" stroke-width="2.4"/>`;
   const filW = `<path d="M${SX},${SY + 36} Q${SX + 6},${SY + 70} ${SX - 4},${SY + 110}" fill="none" stroke="#e8e070" stroke-width="6" stroke-linecap="round"/>`;
   /* مقطع عرضي في متك فتي (إحداثيات أصلية حول 430,370) */
   const outline = smoothClosed([[430, 338], [460, 304], [505, 290], [545, 305], [556, 335], [540, 365], [556, 400], [545, 432], [505, 450], [460, 436], [430, 402],
@@ -300,14 +303,22 @@ function flPollen(still){
   const rr = rng(57);
   let epi = ''; for (let i = 0; i < 26; i++){ const a = i / 26 * 6.283; epi += `<circle cx="${n2(430 + Math.cos(a) * 112 * (1 + (rr() - 0.5) * 0.05))}" cy="${n2(370 + Math.sin(a) * 66)}" r="4.5" fill="none" stroke="#b6e6a2" stroke-width="1" opacity=".5"/>`; }
   const SAC = [[355, 328], [355, 412], [505, 328], [505, 412]];
-  const sacs = SAC.map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="31" ry="24" fill="#2f6b3a" stroke="#b8e8a8" stroke-width="2"/>` +
-    [[-12, -6], [4, -9], [16, 2], [-4, 7], [-16, 6], [10, 12]].map(([dx, dy]) => `<circle cx="${x + dx}" cy="${y + dy}" r="5.5" fill="#d64a3a" stroke="#ffb0a0" stroke-width=".8"/>`).join('')).join('');
-  const conn = `<ellipse cx="430" cy="370" rx="36" ry="30" fill="#9ad486" stroke="#d8f5c8" stroke-width="1.4"/>`;
+  const sacs = SAC.map(([x, y]) => `<ellipse cx="${x}" cy="${y + 2}" rx="31" ry="24" fill="#0e2a12" opacity=".6"/><ellipse cx="${x}" cy="${y}" rx="31" ry="24" fill="url(#flpSac)" stroke="#b8e8a8" stroke-width="2"/>` +
+    [[-12, -6], [4, -9], [16, 2], [-4, 7], [-16, 6], [10, 12]].map(([dx, dy]) => `<circle cx="${x + dx}" cy="${y + dy}" r="5.5" fill="url(#flpCell)" stroke="#ffb0a0" stroke-width=".8"/><circle cx="${x + dx - 1.6}" cy="${y + dy - 1.8}" r="1.5" fill="#fff" opacity=".55"/>`).join('')).join('');
+  const conn = `<ellipse cx="430" cy="370" rx="36" ry="30" fill="url(#flpConn)" stroke="#d8f5c8" stroke-width="1.4"/>`;
   const vasc = `<circle cx="430" cy="370" r="11" fill="#3d7f9e" stroke="#cfe8f5" stroke-width="1.6"/><circle cx="427" cy="367" r="3" fill="#cfe8f5"/><circle cx="434" cy="373" r="2.4" fill="#cfe8f5"/>`;
   const mag = `<ellipse id="flpMag" cx="355" cy="412" rx="38" ry="31" fill="none" stroke="#ffe08a" stroke-width="3.5"/>`;
-  const sec = part('flLobe', `<path d="${outline}" fill="#6fb85e" stroke="#d4f5c0" stroke-width="2.4"/>${epi}`) + part('flPollenSac', sacs + mag) + part('flConnective', conn) + part('flVascular', vasc);
+  /* مجسّم أكثر: شريحة سميكة من المتك (طبقات متدرجة تحت الوجه المقطوع) + تظليل شعاعي للوجه والأكياس */
+  const ext = (d, n, dx, dy) => Array.from({ length: n }, (_, k) => { const j = n - k; return `<path d="${d}" transform="translate(${n2(j * dx)},${n2(j * dy)})" fill="${j === n ? '#1f4a22' : '#3f8a3a'}" stroke="${j === n ? 'none' : '#2f6f2c'}" stroke-width="1" opacity="${j === n ? 0.55 : 1}"/>`; }).join('');
+  const flpDefs = `<defs><radialGradient id="flpFace" cx="42%" cy="34%" r="70%"><stop offset="0%" stop-color="#b6ec98"/><stop offset="55%" stop-color="#74c25c"/><stop offset="100%" stop-color="#4f9a42"/></radialGradient>
+    <radialGradient id="flpSac" cx="50%" cy="45%" r="60%"><stop offset="0%" stop-color="#3f8a4a"/><stop offset="75%" stop-color="#245a2e"/><stop offset="100%" stop-color="#143a1c"/></radialGradient>
+    <radialGradient id="flpCell" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#ff9a8a"/><stop offset="60%" stop-color="#d64a3a"/><stop offset="100%" stop-color="#8e2418"/></radialGradient>
+    <radialGradient id="flpConn" cx="40%" cy="35%" r="70%"><stop offset="0%" stop-color="#e6ffd8"/><stop offset="100%" stop-color="#8ac476"/></radialGradient>
+    <linearGradient id="flpAnth" x1="0" x2="1" y1="0" y2="0"><stop offset="0%" stop-color="#8a4f12"/><stop offset="40%" stop-color="#f0b24a"/><stop offset="70%" stop-color="#d98a2b"/><stop offset="100%" stop-color="#7a420e"/></linearGradient></defs>`;
+  const sec = flpDefs + part('flLobe', `${ext(outline, 9, 1.4, 2.6)}<path d="${outline}" fill="url(#flpFace)" stroke="#e4ffd4" stroke-width="2.4"/>${epi}`) + part('flPollenSac', sacs + mag) + part('flConnective', conn) + part('flVascular', vasc);
   /* متك ناضج (إحداثيات أصلية حول 430,562) */
-  const mOut = `<ellipse cx="362" cy="562" rx="64" ry="42" fill="#6fb85e" stroke="#d4f5c0" stroke-width="2.2"/><ellipse cx="498" cy="562" rx="64" ry="42" fill="#6fb85e" stroke="#d4f5c0" stroke-width="2.2"/>` +
+  const mOut = [362, 498].map(cx => Array.from({ length: 7 }, (_, k) => { const j = 7 - k; return `<ellipse cx="${n2(cx + j * 1.4)}" cy="${n2(562 + j * 2.6)}" rx="64" ry="42" fill="${j === 7 ? '#1f4a22' : '#3f8a3a'}" stroke="${j === 7 ? 'none' : '#2f6f2c'}" opacity="${j === 7 ? 0.55 : 1}"/>`; }).join('') +
+      `<ellipse cx="${cx}" cy="562" rx="64" ry="42" fill="url(#flpFace)" stroke="#e4ffd4" stroke-width="2.2"/>`).join('') +
     `<ellipse cx="430" cy="562" rx="24" ry="26" fill="#9ad486" stroke="#d8f5c8" stroke-width="1.4"/><circle cx="430" cy="562" r="8" fill="#3d7f9e"/>` +
     ``;
   const cav = `<ellipse cx="364" cy="566" rx="46" ry="28" fill="#1f4a2a"/><ellipse cx="496" cy="566" rx="46" ry="28" fill="#1f4a2a"/>`;

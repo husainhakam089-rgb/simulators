@@ -105,11 +105,23 @@ function partsModel(B){
    1 مقطع عرضي في المتك مكبّراً · 2 كيس لقاح مكبّراً بخلاياه الأم · 3–5 يصغران يساراً ويظهر المخطط
    خطوة خطوة ويتغير محتوى الكيس معه · 6 متك ناضج بشق طولي تنتشر منه حبوب اللقاح. */
 const pXf = (m, s, at) => { const p = new Array(m.p.length); for (let i = 0; i < m.p.length; i += 3){ p[i] = m.p[i] * s + at[0]; p[i + 1] = m.p[i + 1] * s + at[1]; p[i + 2] = m.p[i + 2] * s + at[2]; } return { p, n: m.n, l: m.l, i: m.i }; };
+/* فص متك مجسّم: أسطوانة بيضوية المقطع تمتد للخلف (ومائلة قليلاً حتى يظهر سمكها من الأمام)، بوجه مقطوع مسطح
+   في الأمام ونهاية مدوّرة في الخلف — كأنها شريحة من متك طويل */
+const lobeX = (cx, cy, rx, ry, depth, sh) => { sh = sh || [0.22, 0.16];
+  const t = tube({ pts: Array.from({ length: 7 }, (_, i) => [0, 0, -depth * i / 6]), r: 1, sides: 28 });
+  const P = t.p.slice(), N = t.n.slice();
+  for (let k = 0; k < P.length; k += 3){ const z = P[k + 2]; P[k] = cx + P[k] * rx - z * sh[0]; P[k + 1] = cy + P[k + 1] * ry - z * sh[1];
+    const nx = N[k] / rx, ny = N[k + 1] / ry, nn = Math.hypot(nx, ny, N[k + 2]) || 1; N[k] = nx / nn; N[k + 1] = ny / nn; N[k + 2] = N[k + 2] / nn; }
+  const back = place(ellipsoid({ r: [rx, ry, Math.min(rx, ry) * 0.6], rows: 10, cols: 20 }), { at: [cx + depth * sh[0], cy + depth * sh[1], -depth] });
+  return merge([{ p: P, n: N, l: P.slice(), i: t.i }, back]); };
+const faceX = (cx, cy, rx, ry, z) => place(ellipsoid({ r: [rx, ry, 0.012], rows: 6, cols: 28 }), { at: [cx, cy, z || 0.005] });
 function pollenModel(B){
   const recs = [], G = (mesh, o, grp, st) => { const r = B.add(mesh, Object.assign({ pop: false, center: [0, 0, 0] }, o)); recs.push({ r, mesh, grp, st }); return r; };
   /* (A) مقطع المتك الفتي */
   const SAC = [[-0.75, 0.28], [-0.75, -0.28], [0.75, 0.28], [0.75, -0.28]];
-  G(merge([-1, 1].map(sg => place(ellipsoid({ r: [0.82, 0.6, 0.32], rows: 12, cols: 20 }), { at: [sg * 0.72, 0, 0] }))), fx('flLobe', '#7cc95a', { alpha: 0.45, shell: { size: 1.6 }, rimColor: '#d8ffc0' }), 'A');
+  G(merge([-1, 1].map(sg => lobeX(sg * 0.72, 0, 0.82, 0.6, 1.5))), fx('flLobe', '#4f9a42', { rimColor: '#d8ffc0' }), 'A');
+  G(merge([-1, 1].map(sg => faceX(sg * 0.72, 0, 0.82, 0.6))), fx('flLobe', '#9ad97c', { rimColor: '#eaffdc' }), 'A');
+  G(merge([-1, 1].map(sg => tube({ pts: Array.from({ length: 6 }, (_, i) => [sg * 0.72 + sg * 0.55 + 1.5 * 0.22 * i / 5, 0.2 + 1.5 * 0.16 * i / 5, -1.5 * i / 5]), r: 0.03, sides: 5 }))), fx('flLobe', '#2f6f2c'), 'A');
   G(merge(SAC.map(([x, y]) => place(ellipsoid({ r: [0.3, 0.22, 0.2], rows: 8, cols: 12 }), { at: [x, y, 0.14] }))), fx('flPollenSac', '#2f6b3a', { rimColor: '#b8e8a8' }), 'A');
   G(merge(SAC.flatMap(([x, y]) => [[-0.12, -0.05], [0.03, -0.09], [0.14, 0.02], [-0.04, 0.07], [0.1, 0.09]].map(([dx, dy]) => ball(0.05, [x + dx, y + dy, 0.33], 6)))), fx('flPollenSac', '#d64a3a', { rimColor: '#ffb0a0' }), 'A');
   G(place(ellipsoid({ r: [0.34, 0.3, 0.28], rows: 10, cols: 14 }), { at: [0, 0, 0.05] }), fx('flConnective', '#9ad486', { rimColor: '#e8ffd8' }), 'A');
@@ -118,9 +130,11 @@ function pollenModel(B){
   /* سداة صغيرة (للخطوة 1) */
   const ST0 = [-2.75, -0.6, 0];
   G(tube({ pts: [ST0, add(ST0, [0.05, 1.0, 0])], r: 0.035, sides: 6 }), fx('flFilament', '#e8e070'), 'S');
-  G(merge([-1, 1].map(sg => place(ellipsoid({ r: [0.08, 0.26, 0.08], rows: 8, cols: 10 }), { at: add(ST0, [sg * 0.08 + 0.05, 1.25, 0]) }))), fx('flAnther', C.anth), 'S');
+  G(merge([[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([a, b]) => place(ellipsoid({ r: [0.065, 0.28, 0.065], rows: 10, cols: 12 }), { at: add(ST0, [a * 0.07 + 0.05, 1.25, b * 0.06]) }))), fx('flAnther', C.anth, { rimColor: '#fff0c0' }), 'S');
+  G(place(capsule({ r: 0.025, len: 0.5, rows: 3, cols: 8 }), { at: add(ST0, [0.05, 1.25, 0]) }), fx('flAnther', '#8a4f12'), 'S');
   /* (Z) كيس لقاح مكبّر: أسطوانة قصيرة ووجهها الأمامي، ومحتواه يتبع الخطوة */
-  G(tube({ pts: [[0, 0, -0.6], [0, 0, 0]], r: 1.0, sides: 36 }), fx('flPollenSac', '#6fb85e', { rimColor: '#d4f5c0' }), 'Z');
+  G(lobeX(0, 0, 1.0, 1.0, 0.8, [0.2, 0.15]), fx('flPollenSac', '#4f9a42', { rimColor: '#d4f5c0' }), 'Z');
+  G(faceX(0, 0, 1.0, 1.0, -0.004), fx('flPollenSac', '#9ad97c', { rimColor: '#eaffdc' }), 'Z');
   G(place(ellipsoid({ r: [0.88, 0.88, 0.02], rows: 6, cols: 36 }), { at: [0, 0, 0] }), fx('flPollenSac', '#2f6b3a', { rimColor: '#b8e8a8' }), 'Z');
   const ZC = [[-0.44, 0.3], [0, 0.44], [0.44, 0.3], [-0.44, -0.14], [0, -0.02], [0.44, -0.14], [-0.22, -0.46], [0.22, -0.46]];
   const q4 = (d) => [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([a, b]) => [a * d, b * d]);
@@ -129,7 +143,8 @@ function pollenModel(B){
   const zSep = G(merge(ZC.flatMap(([x, y]) => q4(0.11).map(([dx, dy]) => ball(0.065, [x + dx, y + dy, 0.1], 7)))), fx('flMicrospores', '#f2a050', { rimColor: '#ffe0b0' }), 'Z', 3);
   const zPol = G(merge(ZC.flatMap(([x, y]) => q4(0.11).map(([dx, dy]) => pollenGrain([x + dx, y + dy, 0.1], 0.07)))), fx('flPollen', C.pollen, { rimColor: '#fff0c0' }), 'Z', 4);
   /* (M) متك ناضج: ردهة واحدة في كل فص مفتوحة بشق طولي */
-  G(merge([-1, 1].map(sg => place(ellipsoid({ r: [0.75, 0.48, 0.3], rows: 12, cols: 18 }), { at: [sg * 0.72, 0, 0] }))), fx('flLobe', '#6fb85e', { alpha: 0.5, shell: { size: 1.5 }, rimColor: '#d4f5c0' }), 'M');
+  G(merge([-1, 1].map(sg => lobeX(sg * 0.72, 0, 0.75, 0.48, 1.4))), fx('flLobe', '#4f9a42', { rimColor: '#d4f5c0' }), 'M');
+  G(merge([-1, 1].map(sg => faceX(sg * 0.72, 0, 0.75, 0.48))), fx('flLobe', '#9ad97c', { rimColor: '#eaffdc' }), 'M');
   G(merge([-1, 1].map(sg => place(ellipsoid({ r: [0.52, 0.3, 0.2], rows: 8, cols: 12 }), { at: [sg * 0.74, 0, 0.12] }))), fx('flPollenGrains', '#1f4a2a', { rimColor: '#9fd09a' }), 'M');
   G(merge([-1, 1].map(sg => tube({ pts: [[sg * 1.35, 0.25, 0.1], [sg * 1.45, 0, 0.12], [sg * 1.35, -0.25, 0.1]], r: 0.05, sides: 5 }))), fx('flSlit', '#ffe08a', { rimColor: '#ffffff' }), 'M');
   const relM = k => merge(Array.from({ length: 14 }, (_, i) => { const sg = i % 2 ? 1 : -1, p = (k + i / 14) % 1; return pollenGrain([sg * (0.9 + p * 1.0), (i / 13 - 0.5) * 0.5 + p * 0.5, 0.25], 0.06); }));
@@ -171,7 +186,7 @@ function pollenModel(B){
   B.label('flGermPore', [LX + 0.37, Y[4], 0.05], [1, 0.2, 0.3], vis(5));
   B.caption([-0.1, -2.5, 0], () => [(FL_POLLEN_STAGES[STG.idx] || {}).n || '']);
   let last = -1;
-  return { dist: 9.9, yaw: 0.05, pitch: 0.08, target: [-0.1, -0.1, 0], live2d: true,
+  return { dist: 9.9, yaw: 0.18, pitch: 0.16, target: [-0.1, -0.1, 0], live2d: true,
     anim(t){ const s = STG.idx;
       if (s !== last){ last = s; const P = POS(s);
         recs.forEach(R => { const p = P[R.grp]; B.update(R.r, pXf(R.mesh, p[0], p[1]));
