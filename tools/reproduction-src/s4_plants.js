@@ -93,7 +93,7 @@ const plLegend = () => `<g><rect x="22" y="582" width="210" height="54" rx="10" 
   <circle cx="212" cy="622" r="7.5" fill="url(#plGHa)"/><text class="cap sm" x="114" y="627" text-anchor="middle">س · الطور المشيجي</text></g>`;
 /* إظهار المراحل: الحالية تتوهج، السابقة كاملة، اللاحقة باهتة (الدورة تعود) */
 const plStg = (a, cur, k, still) => a.all('[data-st]').forEach(e => { const s = +e.dataset.st;
-  e.setAttribute('opacity', still ? 1 : s === cur ? n2(Math.min(1, 0.3 + k * 4)) : s < cur ? 1 : 0.22);
+  e.setAttribute('opacity', still ? 1 : s === cur ? n2(Math.min(1, 0.3 + k * 4)) : s < cur ? 1 : 0.5);
   e.classList.toggle('stNow', !still && s === cur); });
 
 /* أرقام الخطوات على المخطط (مثل الملزمة): الرقم الحالي يكبر ويتوهج والقادمة باهتة */

@@ -24,6 +24,28 @@ let flows = [], stream = null, streamParts = [];
 
 /* إطار العرض: يتوسّع على الشاشات الضيقة ليفسح مجالاً لأسماء الأجزاء */
 let VB = { x: 0, y: 0, w: 1000, h: 700 };
+const PZ = { on: false, full: false, cx: 500, tx: 500, last: -2, wait: 0, drag: null, block: 0 }, PZ_W = 680;
+const pzX = () => Math.max(-150, Math.min(1150 - VB.w, PZ.cx - VB.w / 2));
+function pzSet(){ VB.x = pzX(); const vb = `${n2(VB.x)} ${n2(VB.y)} ${VB.w} ${n2(VB.h)}`; svgHost.setAttribute('viewBox', vb); const d = document.getElementById('dragSvgHost'); if (d) d.setAttribute('viewBox', vb); }
+/* مركز الخطوة الحالية (العناصر .stNow) بإحداثيات الرسم */
+function pzFocus(){
+  const els = svgHost.querySelectorAll('.stNow'); if (!els.length) return null;
+  let L = 1e9, R = -1e9; els.forEach(e => { const b = e.getBoundingClientRect(); if (b.width || b.height){ L = Math.min(L, b.left); R = Math.max(R, b.right); } });
+  if (L > R) return null; const r = svgHost.getBoundingClientRect(); if (!r.width) return null;
+  return VB.x + ((L + R) / 2 - r.left) / r.width * VB.w; }
+function pzTick(dt){
+  if (!PZ.on || PZ.drag) return;
+  if (cur && cur.stages && STG.idx !== PZ.last){ PZ.last = STG.idx; PZ.wait = 0.12; }
+  if (PZ.wait > 0){ PZ.wait -= dt; if (PZ.wait <= 0){ const f = pzFocus(); if (f !== null) PZ.tx = f; } }
+  const d = PZ.tx - PZ.cx; if (Math.abs(d) > 0.5){ PZ.cx += d * Math.min(1, dt * 3.2); pzSet(); } }
+svgHost.addEventListener('pointerdown', e => { if (!PZ.on) return; PZ.drag = { x: e.clientX, cx: PZ.cx, moved: false }; });
+svgHost.addEventListener('pointermove', e => { const D = PZ.drag; if (!D) return; const dx = e.clientX - D.x;
+  if (!D.moved && Math.abs(dx) < 10) return; D.moved = true; const r = svgHost.getBoundingClientRect();
+  PZ.cx = D.cx - dx / Math.max(1, r.width) * VB.w; PZ.cx = Math.max(-150 + VB.w / 2, Math.min(1150 - VB.w / 2, PZ.cx)); PZ.tx = PZ.cx; pzSet(); });
+const pzEnd = () => { if (PZ.drag && PZ.drag.moved) PZ.block = performance.now() + 350; PZ.drag = null; };
+svgHost.addEventListener('pointerup', pzEnd); svgHost.addEventListener('pointercancel', pzEnd);
+/* بعد السحب لا يُحسب رفع الإصبع ضغطة على جزء */
+svgHost.addEventListener('click', e => { if (performance.now() < PZ.block){ e.stopPropagation(); e.preventDefault(); } }, true);
 function fitViewBox(){
   const rs = stage.getBoundingClientRect(), w = rs.width;
   VB = w < 760 ? { x: -132, y: -10, w: 1264, h: 720 } : { x: 0, y: 0, w: 1000, h: 700 };
@@ -31,7 +53,11 @@ function fitViewBox(){
      حتى لا تختفي الأجزاء السفلى تحته */
   const tl = document.getElementById('sceneTools');
   const T = tl && tl.offsetHeight && !document.body.classList.contains('examMode') ? tl.offsetHeight + 8 : 0;
-  if (T && rs.height > T + 80 && w / VB.w > rs.height / VB.h) VB.h = VB.h * rs.height / (rs.height - T);
+  /* الموبايل بالطول: الرسم يكبر (عرض أصغر من الإطار) ويتبع الخطوة الحالية، ويُسحب بالإصبع؛ زر ⤢ يعرض الرسم كله */
+  PZ.on = w < 760 && rs.height > w * 1.1 && !document.body.classList.contains('examMode') && !PZ.full && !!cur && !cur.noZoom;
+  document.body.classList.toggle('pzOn', PZ.on); document.body.classList.toggle('pzPortrait', w < 760 && rs.height > w * 1.1 && !document.body.classList.contains('examMode'));
+  if (PZ.on){ VB.w = PZ_W; VB.h = VB.w * rs.height / w; const vis = VB.h * (rs.height - T) / rs.height; VB.y = 345 - vis / 2; VB.x = pzX(); }
+  else if (T && rs.height > T + 80 && w / VB.w > rs.height / VB.h) VB.h = VB.h * rs.height / (rs.height - T);
   const vb = `${VB.x} ${VB.y} ${VB.w} ${VB.h}`;
   svgHost.setAttribute('viewBox', vb);
   const d = document.getElementById('dragSvgHost');
@@ -61,6 +87,8 @@ const api = {
   setCap(t){ const e = $('#phaseCap'); if (e) e.textContent = t; },
   setPhase(ph, T){
     if (!ph) return;
+    const pb = $('#phaseBar');
+    if ($('#phaseName').textContent !== ph.n && pb && !pb.classList.contains('open')){ pb.classList.add('fresh'); clearTimeout(pb._t); pb._t = setTimeout(() => pb.classList.remove('fresh'), 6000); }
     $('#phaseName').textContent = ph.n;
     $('#phaseDesc').textContent = ph.d;
     $('#phaseChrom').innerHTML = '<b>' + ph.chrom + '</b>' + (ph.time ? ' · المدة ' + ph.time : '');
@@ -143,6 +171,7 @@ function loadScene(key){
     if (t.radio && t.on) radioState[t.radio] = t.id;
   });
 
+  PZ.cx = PZ.tx = 500; PZ.last = -2; PZ.wait = 0; PZ.drag = null;
   fitViewBox();
   svgHost.innerHTML = DEFS + cur.body + labelLayer(cur.parts || []) + '<g id="fxLayer"></g>';
   buildTools(cur.tools || []);
@@ -616,6 +645,7 @@ function frame(now){
     updateFlows(eff);
     drawStream(eff, tAcc);
     if (cur.tick) cur.tick(eff, tAcc, api);
+    pzTick(dt);
   }
   requestAnimationFrame(frame);
 }
@@ -660,3 +690,6 @@ $('#resetBtn').addEventListener('click', () => {
   else { if (cur && cur.onReset) cur.onReset(); loadScene(curKey); }
 });
 window.addEventListener('resize', () => { fitCanvas(); fitViewBox(); });
+/* زر ⤢ بالموبايل بالطول: عرض الرسم كله أو تكبيره */
+(() => { const b = document.getElementById('pzBtn'); if (!b) return;
+  b.addEventListener('click', e => { e.stopPropagation(); PZ.full = !PZ.full; b.classList.toggle('on', PZ.full); b.title = PZ.full ? 'كبّر الرسم' : 'الرسم كله'; fitViewBox(); requestAnimationFrame(sizeLabelHits); }); })();

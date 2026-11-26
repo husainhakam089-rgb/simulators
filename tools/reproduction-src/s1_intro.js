@@ -46,7 +46,7 @@ const wiggle = (a, t) => a.all('g.swim').forEach(g => { const x = +g.dataset.x, 
   const tl = g.querySelector('.tail'); if (tl) tl.setAttribute('d', spermD(x, y, k, an, t * 9 + i)); });
 /* شريحة مرحلة: الخلايا ذات data-st تظهر عند بلوغ مرحلتها */
 const stageShow = (a, cur, k) => a.all('[data-st]').forEach(e => { const s = +e.dataset.st;
-  e.setAttribute('opacity', s < cur ? 1 : s === cur ? n2(Math.min(1, 0.25 + k * 3)) : 0.12);
+  e.setAttribute('opacity', s < cur ? 1 : s === cur ? n2(Math.min(1, 0.25 + k * 3)) : 0.5);
   e.classList.toggle('stNow', s === cur); });
 
 /* ───────── 1) الجنسي واللاجنسي (ص3–4) ───────── */

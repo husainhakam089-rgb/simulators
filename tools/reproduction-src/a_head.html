@@ -1052,5 +1052,19 @@
   html[data-theme=day] .phBtn{color:#2c3542;background:#fff;border-color:rgba(40,50,70,.18)}
   #svgHost .dc.flash rect{fill:#ffd98a;stroke:#fff}
   #svgHost .dc.flash circle{opacity:.35}
+
+  /* بطاقة الخطوة: تظهر كاملة عند تغيّر الخطوة ثم تنطوي (الاسم وأزرار التنقل فقط) حتى لا تغطي الرسم؛ الضغط يفتحها */
+  #phaseBar{cursor:pointer;transition:width .25s ease}
+  #phaseBar:not(.open):not(.fresh){width:auto;max-width:min(262px,46vw);padding:7px 11px}
+  #phaseBar:not(.open):not(.fresh) .pdesc,#phaseBar:not(.open):not(.fresh) .psrc,#phaseBar:not(.open):not(.fresh) .pcap,#phaseBar:not(.open):not(.fresh) .pchrom{display:none}
+  #phaseBar:not(.open):not(.fresh) .pname{margin-bottom:0}
+  #phaseBar:not(.open):not(.fresh) .pname::after{content:' ▾';font-size:10px;opacity:.7}
+  /* الخطوة الحالية تتوهج قليلاً */
+  #svgHost .stNow{filter:drop-shadow(0 0 5px rgba(255,214,150,.55))}
+  /* زر الرسم كله بالموبايل بالطول */
+  #pzBtn{display:none;position:absolute;right:8px;top:84px;z-index:3;width:38px;height:38px;border-radius:11px}
+  body.pzPortrait #pzBtn{display:inline-flex}
+  #pzBtn.on{color:#2e0b1c;background:var(--goldOn)}
+  body.pzOn #svgHost{touch-action:none}
 </style>
 </head>
