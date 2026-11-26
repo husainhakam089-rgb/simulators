@@ -88,7 +88,7 @@ const api = {
   setPhase(ph, T){
     if (!ph) return;
     const pb = $('#phaseBar');
-    if ($('#phaseName').textContent !== ph.n && pb && !pb.classList.contains('open')){ pb.classList.add('fresh'); clearTimeout(pb._t); pb._t = setTimeout(() => pb.classList.remove('fresh'), 6000); }
+    if ($('#phaseName').textContent !== ph.n && pb && !pb.classList.contains('open') && stage.getBoundingClientRect().width >= 760){ pb.classList.add('fresh'); clearTimeout(pb._t); pb._t = setTimeout(() => pb.classList.remove('fresh'), 6000); }
     $('#phaseName').textContent = ph.n;
     $('#phaseDesc').textContent = ph.d;
     $('#phaseChrom').innerHTML = '<b>' + ph.chrom + '</b>' + (ph.time ? ' · المدة ' + ph.time : '');
