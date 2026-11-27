@@ -21,7 +21,6 @@ const caSperm = (x, y, k, ang, ph, L) => {
 const caSplit = (x, y, r0, r1, dx, u, pl0, pl1, fill, dy) => u <= 0.02 ? ciNC(x, y, r0, pl0, fill)
   : ciNC(x - dx * u, y - (dy || 0) * u, caL(r0 * 0.82, r1, u), u > 0.5 ? pl1 : pl0, fill) + ciNC(x + dx * u, y + (dy || 0) * u, caL(r0 * 0.82, r1, u), u > 0.5 ? pl1 : pl0, fill);
 const caRing = (x, y, r, col, op) => `<circle cx="${n2(x)}" cy="${n2(y)}" r="${n2(r)}" fill="none" stroke="${col || '#ffe08a'}" stroke-width="2.4" opacity="${n2(op === undefined ? 1 : op)}"/>`;
-const caDot = (x, y, r, c, op) => `<circle cx="${n2(x)}" cy="${n2(y)}" r="${n2(r)}" fill="${c}" stroke="#fff" stroke-width=".8" opacity="${n2(op === undefined ? 1 : op)}"/>`;
 
 const CYC_ANIM = {
   /* ── تكوين النطف ── */
@@ -58,6 +57,44 @@ const CYC_ANIM = {
     (k, t) => { const f = caL(0.8, 0.12, caP(k, 0.1, 0.9));
       return caG(`rotate(${n2(t * 18)} 6 0)`, ciCorona(6, 0, 30)) + `<circle cx="6" cy="0" r="27" fill="none" stroke="#ffe08a" stroke-width="${n2(3 + Math.sin(t * 4))}"/>` + ciNC(6, 0, 22, 'h', '#a98ae8') +
         [[-40, -16], [-44, 4], [-38, 22]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="${GAM.polar}" opacity="${n2(f)}" stroke="#fff" stroke-dasharray="2 2"/>`).join(''); }
+  ],
+  /* ── دورة التحلل ── */
+  vLytD: [
+    /* الفيروس يقترب ويلتصق بالجدار */
+    (k, t) => { const u = caP(k, 0, 0.6); return bactSvg(0 - 6, 10 + 5, 74, 26) + phageSvg(caL(46, 24, u), caL(-40, -10, u), 0.87, -35); },
+    /* DNA الفيروس يُحقن داخل البكتيريا */
+    (k, t) => { const u = caP(k, 0.1, 0.8); return bactSvg(-6, 15, 74, 26) + phageSvg(24, -10, 0.66, -35) + `<path d="M18,3 q-6,5 -12,1 q-6,-4 -11,4" fill="none" stroke="${MIC.vdna}" stroke-width="2.2" stroke-dasharray="40" stroke-dashoffset="${n2(40 * (1 - u))}"/>`; },
+    /* تُبنى أجزاء الفيروس وتتحرك داخل البكتيريا */
+    (k, t) => { const r = rng(7); let b = `<rect x="-46" y="-13" width="92" height="33" rx="16" fill="${MIC.bac}" stroke="${MIC.bacS}" stroke-width="3"/>`;
+      for (let i = 0; i < 8; i++){ const u = caP(k, i * 0.08, i * 0.08 + 0.3), px = -33 + r() * 66 + Math.sin(t * 3 + i) * 2, py = 4 - 9 + r() * 18 + Math.cos(t * 2.5 + i) * 2;
+        if (u > 0.02) b += i % 2 ? `<polygon points="${[0, 1, 2, 3, 4, 5].map(j => n2(px + Math.cos(j * 1.047) * 3.3 * u) + ',' + n2(py + Math.sin(j * 1.047) * 3.3 * u)).join(' ')}" fill="${MIC.phageL}" stroke="${MIC.phage}" stroke-width="1.2"/>` : `<path d="M${n2(px - 4)},${n2(py)} q2,-3 4,0 q2,3 4,0" fill="none" stroke="${MIC.vdna}" stroke-width="1.8" opacity="${n2(u)}"/>`; }
+      return b; },
+    /* تكتمل الفيروسات الجديدة واحداً بعد آخر */
+    (k, t) => `<rect x="-46" y="-9" width="92" height="33" rx="16" fill="${MIC.bac}" stroke="${MIC.bacS}" stroke-width="3"/>` + [-29, -10, 8, 26].map((d, i) => { const u = caP(k, i * 0.15, i * 0.15 + 0.3); return u > 0.02 ? phageSvg(d, 0, 0.36 * u, i % 2 ? 20 : -20) : ''; }).join(''),
+    /* تتحلل البكتيريا وتتحرر الفيروسات */
+    (k, t) => ciTorn(0, 8, 0.66) + Array.from({ length: 6 }, (_, j) => { const q = (caLoop(t, 2.4) + j / 6) % 1, a = -2.6 + j * 0.9; return phageSvg(caL(-36, -36 + Math.cos(a) * 46, q), caL(8, 8 + Math.sin(a) * 34, q), 0.45, a * 57 + 90); }).join('')
+  ],
+  /* ── دورة التحلل والإنتاج ── */
+  vLysD: [
+    (k, t) => { const u = caP(k, 0, 0.6); return bactSvg(-6, 15, 74, 26) + phageSvg(caL(46, 24, u), caL(-40, -10, u), 0.87, -35); },
+    (k, t) => { const u = caP(k, 0.1, 0.8); return bactSvg(-6, 15, 74, 26) + phageSvg(24, -10, 0.66, -35) + `<path d="M18,3 q-6,5 -12,1 q-6,-4 -11,4" fill="none" stroke="${MIC.vdna}" stroke-width="2.2" stroke-dasharray="40" stroke-dashoffset="${n2(40 * (1 - u))}"/>`; },
+    /* DNA الفيروس يندمج في حلقة DNA البكتيريا */
+    (k, t) => { const u = caP(k, 0.1, 0.7); return bactSvg(-6, 4, 82, 29) + `<g opacity="${n2(0.5 + 0.5 * Math.sin(t * 4))}">${vLobe(caL(14, -6, u), caL(-14, 4, u), 0.62)}</g>`; },
+    /* تنقسم البكتيريا وفي كل خلية بنوية البلعم الأولي */
+    (k, t) => { const u = caP(k, 0.1, 0.7), dx = caL(0, 24, u), dy = caL(0, 7, u);
+      return bactSvg(-dx, 2 - dy, caL(76, 52, u), caL(26, 19, u), -10 * u) + bactSvg(dx, 2 + dy, caL(76, 52, u), caL(26, 19, u), -10 * u) + vLobe(-dx, 2 - dy, 0.4) + vLobe(dx, 2 + dy, 0.4); }
+  ],
+  /* ── الانقسام الثنائي في البراميسيوم ── */
+  prPFD: [
+    /* النواة الصغيرة تنقسم ونواتاها تتجهان للطرفين */
+    (k, t) => { const u = caP(k, 0.1, 0.8); return ciParaF(0, 0, 0.44) + ciMac(0, 4, 6, 10) + caDot(0, caL(-16, -30, u), 2.6, '#2a2a5a') + caDot(0, caL(-16, 30, u), 2.6, '#2a2a5a'); },
+    /* النواة الكبيرة تستطيل ويظهر برعم الفم */
+    (k, t) => { const u = caP(k, 0.1, 0.8); return ciParaF(0, 0, 0.44) + ciMac(0, 2, caL(6, 5, u), caL(10, 18, u)) + caDot(0, -30, 2.6, '#2a2a5a') + caDot(0, 30, 2.6, '#2a2a5a') + (u > 0.3 ? ciBud(8, 12) : ''); },
+    /* النواة الكبيرة تنقسم ويتخصر الجسم */
+    (k, t) => { const u = caP(k, 0.1, 0.8), d = caL(2, 15, u), sc = caL(0.44, 0.26, u);
+      return (u < 0.15 ? ciParaF(0, 0, 0.44) : ciParaF(0, -d, sc) + ciParaF(0, d, sc)) + ciMac(0, -caL(0, 15, u), caL(5, 4, u), caL(9, 6, u)) + ciMac(0, caL(0, 15, u), caL(5, 4, u), caL(9, 6, u)) + caDot(0, -caL(30, 28, u), 2.2, '#2a2a5a') + caDot(0, caL(30, 28, u), 2.2, '#2a2a5a'); },
+    /* ينفصل البراميسيومان البنويان */
+    (k, t) => { const u = caP(k, 0, 0.7), x = caL(6, 18, u); return ciParaF(-x, 0, 0.36) + ciParaF(x, 0, 0.36) + ciMac(-x, 4, 5, 8) + ciMac(x, 4, 5, 8) + caDot(-x, -10, 2.2, '#2a2a5a') + caDot(x, -10, 2.2, '#2a2a5a'); }
   ],
   /* ── الاقتران في البكتيريا ── */
   bconjD: [

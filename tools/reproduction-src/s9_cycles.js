@@ -22,12 +22,28 @@ const CYC = {
     ['حويصلة كراف: التحرر', 4, 'نضج الحويصلة', '', 'graaf'],
     ['أرومة البيضة (س) + أجسام قطبية', 5, 'انقسام اختزالي ثانٍ', 'oMeio2', 'ootid'],
     ['البيضة الناضجة (س)', 6, 'نمو أرومة البيضة', '', 'ovumM']] },
+  vLytD:     { src: 'ملزمة ص15–18', tab: 'virus', label: 'مخطط دورة التحلل ↻', title: 'دورة التحلل', st: () => LYT_STAGES, col: '#6fcf6a', nodes: [
+    ['الفيروس يلتصق بجدار البكتيريا', 0, '', '', 'vAttach'],
+    ['DNA الفيروس يدخل البكتيريا', 1, 'إنزيم يُضعف الجدار فيتكون ثقب', '', 'vPen'],
+    ['بناء أجزاء الفيروس داخل البكتيريا', 2, 'استنساخ mRNA الفيروس', '', 'vSynth'],
+    ['فيروسات جديدة (100–200)', 3, 'تكوين الأغطية البروتينية', '', 'vMature'],
+    ['تحلل البكتيريا وتحرر الفيروسات', 4, 'تحلل الخلية المضيفة', '', 'vRelease']] },
+  vLysD:     { src: 'ملزمة ص16–18', tab: 'virus', label: 'مخطط دورة التحلل والإنتاج ↻', title: 'دورة التحلل والإنتاج', st: () => LYS_STAGES, col: '#e0a24a', nodes: [
+    ['الفيروس يلتصق بجدار البكتيريا', 0, '', '', 'vAttach'],
+    ['DNA الفيروس يدخل البكتيريا', 1, 'إنزيم يُضعف الجدار فيتكون ثقب', '', 'vPen'],
+    ['البلعم الأولي ضمن DNA البكتيريا', 2, 'اندماج بدون تحطيم DNA البكتيريا', '', 'vInteg'],
+    ['بكتيريتان في كل منهما البلعم الأولي', 3, 'تكاثر البكتيريا', '', 'vProph']] },
   bconjD:    { src: 'ملزمة ص19–22', tab: 'prok', label: 'مخطط الاقتران ↻', title: 'الاقتران وإعادة الخلط في البكتيريا', st: () => CONJ_STAGES, col: '#8fdc6a', nodes: [
     ['الخلية المعطية والمستلمة', 0, '', '', 'cDonor'],
     ['جسر الاقتران', 1, 'تلامس هلب الاقتران', '', 'cBridge'],
     ['عامل الخصوبة داخل الكروموسوم', 2, 'انغراز عامل الخصوبة', '', 'cFert'],
     ['انتقال جزء من الكروموسوم', 3, 'انكسار أحد الشريطين', '', 'cChrom'],
     ['سلالة جديدة (إعادة الخلط)', 4, 'تحل القطعة محل جزء مساوٍ', '', 'cRecomb']] },
+  prPFD:     { src: 'ملزمة ص30–31', tab: 'protist', label: 'مخطط الانقسام الثنائي ↻', title: 'الانقسام الثنائي في البراميسيوم', st: () => PR_PF_ST, col: '#5fb6d8', nodes: [
+    ['انقسام النواة الصغيرة', 0, '', '', 'prMicN'],
+    ['استطالة النواة الكبيرة وبرعم الفم', 1, 'في الوقت نفسه', '', 'prOralBud'],
+    ['انقسام النواة الكبيرة والتخصر', 2, 'انقسام مباشر للنواة الكبيرة', '', 'prConstr'],
+    ['براميسيومان بنويان', 3, 'انقسام ثنائي مستعرض', '', 'prDaughterP']] },
   prPCD:     { src: 'ملزمة ص32–35', tab: 'protist', label: 'مخطط الاقتران ↻', title: 'الاقتران في البراميسيوم', st: () => PR_CONJ_ST, col: '#5fb6d8', nodes: [
     ['فردان مقترنان وجسر بروتوبلازمي', 0, '', '', 'prProtoBr'],
     ['أربع نوى صغيرة (س) في كل فرد', 1, 'انقسام اختزالي', '', 'prMeioMic'],
@@ -94,7 +110,7 @@ const AG_VIEWS = [{ id: 'agAlt', label: 'تعاقب الأجيال (شكل 3-11)
 CH.sel.agv = 'agAlt';
 (() => { const ob = SCENES.altgen.build; SCENES.altgen.build = function(){ const r = ob.call(this); r.rebuildOnRadio = 'agv';
   r.tools = AG_VIEWS.map(x => ({ id: x.id, label: x.label, radio: 'agv', on: x.id === SEL.agv })).concat(r.tools || []); return r; }; })();
-const CYC_TABS = { altgen: [AG_VIEWS, 'agv'], intro: [INT_VIEWS, 'intv'], prok: [PRK_VIEWS, 'prkv'], protist: [PR_VIEWS, 'prv'], plants1: [PL_VIEWS, 'plv'], flower: [FL_VIEWS, 'flv'], sdSeedFruit: [SD_VIEWS_S, 'sdsv'], cycle: [CY_VIEWS, 'cyv'] };
+const CYC_TABS = { altgen: [AG_VIEWS, 'agv'], virus: [VIR_VIEWS, 'virv'], intro: [INT_VIEWS, 'intv'], prok: [PRK_VIEWS, 'prkv'], protist: [PR_VIEWS, 'prv'], plants1: [PL_VIEWS, 'plv'], flower: [FL_VIEWS, 'flv'], sdSeedFruit: [SD_VIEWS_S, 'sdsv'], cycle: [CY_VIEWS, 'cyv'] };
 /* اسم مختصر للخطوة: بعد «N ·» */
 const cycShort = s => s.n.replace(/^\s*\d+\s*·\s*/, '');
 /* رسم صغير لكل خطوة داخل دائرتها (بإحداثيات محلية حول 0,0 بحدود ±48×±32 تقريباً).
@@ -125,6 +141,13 @@ const ciFol = (x, y, R, antrum) => { let s = `<circle cx="${n2(x)}" cy="${n2(y)}
   if (antrum) s += `<circle cx="${n2(x + R * 0.1)}" cy="${n2(y - R * 0.1)}" r="${n2(R * antrum)}" fill="#cfe7ff" opacity=".9"/>`;
   return s; };
 const ciCorona = (x, y, R) => Array.from({ length: 14 }, (_, i) => { const a = i * 6.2832 / 14; return `<circle cx="${n2(x + Math.cos(a) * R)}" cy="${n2(y + Math.sin(a) * R)}" r="${n2(Math.max(2, R * 0.13))}" fill="#f6c3b0" stroke="#e9a58e" stroke-width=".8"/>`; }).join('');
+/* بكتيريا متحللة (ممزقة الطرف) */
+const ciTorn = (x, y, k) => `<path d="M${n2(x - 60 * k)},${n2(y - 22 * k)} L${n2(x + 50 * k)},${n2(y - 22 * k)} A${n2(22 * k)},${n2(22 * k)} 0 0 1 ${n2(x + 50 * k)},${n2(y + 22 * k)} L${n2(x - 60 * k)},${n2(y + 22 * k)} L${n2(x - 48 * k)},${n2(y + 10 * k)} L${n2(x - 62 * k)},${n2(y)} L${n2(x - 48 * k)},${n2(y - 10 * k)}Z" fill="${MIC.bac}" stroke="${MIC.bacS}" stroke-width="3" stroke-dasharray="9 4"/>`;
+/* براميسيوم للانقسام الثنائي: الجسم بلا نوى، والنواة الكبيرة والصغيرة ترسم فوقه */
+const ciParaF = (x, y, s) => cycPlain(prParaV(x, y, s, false, true));
+const ciMac = (x, y, rx, ry) => `<ellipse cx="${n2(x)}" cy="${n2(y)}" rx="${n2(rx)}" ry="${n2(ry)}" fill="#c08ad8" stroke="#6a3a8a" stroke-width="1.4"/>`;
+const ciBud = (x, y) => `<path d="M${x},${y} q5,3 2,8" fill="none" stroke="#1d3b55" stroke-width="2.4" stroke-linecap="round"/>`;
+const caDot = (x, y, r, c, op) => `<circle cx="${n2(x)}" cy="${n2(y)}" r="${n2(r)}" fill="${c}" stroke="#fff" stroke-width=".8" opacity="${n2(op === undefined ? 1 : op)}"/>`;
 let CI_G = 200;
 const CYC_ICON = {
   ispermD: [
@@ -144,6 +167,25 @@ const CYC_ICON = {
     () => ciNC(12, 0, 25, 'h', '#a98ae8') + [[-34, -18], [-38, 4], [-30, 25]].map(([x, y]) => ciNC(x, y, 8, 'h', GAM.polar)).join(''),
     () => ciCorona(6, 0, 30) + `<circle cx="6" cy="0" r="27" fill="none" stroke="#ffe08a" stroke-width="3"/>` + ciNC(6, 0, 22, 'h', '#a98ae8') +
       [[-40, -16], [-44, 4], [-38, 22]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="${GAM.polar}" opacity=".45" stroke="#fff" stroke-dasharray="2 2"/>`).join('')
+  ],
+  vLytD: [
+    () => VDRAW.attach(0, 10, 0.6),
+    () => cycPlain(VDRAW.pen(0, 10, 0.6)),
+    () => cycPlain(VDRAW.synth(0, 4, 0.66)),
+    () => cycPlain(VDRAW.mature(0, 8, 0.66)),
+    () => ciTorn(0, 8, 0.66) + [[-56, -18, -40], [-50, 14, -110], [-32, -30, 20], [52, -24, 30], [44, 22, 120]].map(([x, y, a]) => phageSvg(x, y, 0.5, a)).join('')
+  ],
+  vLysD: [
+    () => VDRAW.attach(0, 10, 0.6),
+    () => cycPlain(VDRAW.pen(0, 10, 0.6)),
+    () => cycPlain(VDRAW.integ(0, 4, 0.62)),
+    () => cycPlain(VDRAW.divide(0, 2, 0.5))
+  ],
+  prPFD: [
+    () => ciParaF(0, 0, 0.44) + ciMac(0, 4, 6, 10) + caDot(-2, -14, 2.6, '#2a2a5a') + caDot(2, -18, 2.6, '#2a2a5a'),
+    () => ciParaF(0, 0, 0.44) + ciMac(0, 2, 5, 18) + caDot(0, -30, 2.6, '#2a2a5a') + caDot(0, 30, 2.6, '#2a2a5a') + ciBud(8, 12),
+    () => ciParaF(0, -15, 0.26) + ciParaF(0, 15, 0.26) + ciMac(0, -15, 4, 6) + ciMac(0, 15, 4, 6) + caDot(0, -28, 2.2, '#2a2a5a') + caDot(0, 28, 2.2, '#2a2a5a'),
+    () => ciParaF(-18, 0, 0.36) + ciParaF(18, 0, 0.36) + ciMac(-18, 4, 5, 8) + ciMac(18, 4, 5, 8) + caDot(-18, -10, 2.2, '#2a2a5a') + caDot(18, -10, 2.2, '#2a2a5a')
   ],
   bconjD: [
     () => ciCaps(-22, 0, 34, 52) + ciCaps(26, 0, 34, 52) + `<path d="M-30,-26 l-3,-8 M-22,-27 l0,-9 M-14,-26 l3,-8" stroke="#2a2a2a" stroke-width="2.4"/>` + ciDot(-22, 14, 4, MIC.plas),
