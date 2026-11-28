@@ -757,31 +757,75 @@ function hmEarthworm(P, W, opt){
 }
 /* دودة شريطية: رأس بممصات وتاج خطاطيف، عنق، وقطع تكبر نحو الذيل */
 function hmTapeworm(x0, y, n, mature){
-  let s = `<circle cx="${x0}" cy="${y}" r="15" fill="#f6efdf" stroke="#c9b48a" stroke-width="2"/>` +
-    [[-6, -6], [6, -6], [-6, 6], [6, 6]].map(([dx, dy]) => `<circle cx="${x0 + dx}" cy="${y + dy}" r="4" fill="#e8dcc0" stroke="#b09a6a" stroke-width="1.2"/>`).join('') +
-    Array.from({ length: 9 }, (_, i) => { const a = Math.PI + (i - 4) * 0.28; return `<path d="M${n2(x0 + Math.cos(a) * 13)},${n2(y + Math.sin(a) * 13)} q${n2(Math.cos(a) * 6)},${n2(Math.sin(a) * 6 - 2)} ${n2(Math.cos(a) * 7 + 2)},${n2(Math.sin(a) * 9)}" fill="none" stroke="#8a6a3a" stroke-width="1.6" stroke-linecap="round"/>`; }).join('') +
-    `<path d="M${x0 + 14},${y - 3} L${x0 + 40},${y - 3} L${x0 + 40},${y + 3} L${x0 + 14},${y + 3}Z" fill="#f6efdf" stroke="#c9b48a" stroke-width="1.2"/>`;
+  /* الرأس: ممصات أربعة وتاج خطاطيف، ثم عنق، ثم قطع تكبر وتتموج قليلاً؛ القطع الناضجة فيها خصى (أزرق) ومبيض (وردي) — خنثى */
+  let s = `<circle cx="${x0}" cy="${y}" r="15" fill="#f6efdf" stroke="#b09a6a" stroke-width="1.6"/>` +
+    [[-6, -6], [6, -6], [-6, 6], [6, 6]].map(([dx, dy]) => `<circle cx="${x0 + dx}" cy="${y + dy}" r="4.2" fill="#e8dcc0" stroke="#9a845a" stroke-width="1.2"/><circle cx="${x0 + dx - 0.8}" cy="${y + dy - 0.8}" r="1.6" fill="#c9b48a"/>`).join('') +
+    Array.from({ length: 11 }, (_, i) => { const a = Math.PI + (i - 5) * 0.26; return `<path d="M${n2(x0 + Math.cos(a) * 12)},${n2(y + Math.sin(a) * 12)} q${n2(Math.cos(a) * 6)},${n2(Math.sin(a) * 6 - 2)} ${n2(Math.cos(a) * 7 + 2)},${n2(Math.sin(a) * 9)}" fill="none" stroke="#7a5a2a" stroke-width="1.6" stroke-linecap="round"/>`; }).join('') +
+    `<path d="M${x0 + 13},${y - 4} C${x0 + 22},${y - 3} ${x0 + 30},${y - 3.5} ${x0 + 40},${y - 3} L${x0 + 40},${y + 3} C${x0 + 30},${y + 3.5} ${x0 + 22},${y + 3} ${x0 + 13},${y + 4}Z" fill="#f6efdf" stroke="#b09a6a" stroke-width="1.2"/>`;
   let x = x0 + 40;
-  for (let i = 0; i < n; i++){ const w = 10 + i * 2.6, h = 10 + i * 2.3;
-    s += `<path d="M${n2(x)},${n2(y - h / 2 + 1)} L${n2(x + w)},${n2(y - h / 2 - 1)} L${n2(x + w)},${n2(y + h / 2 + 1)} L${n2(x)},${n2(y + h / 2 - 1)}Z" fill="#f6efdf" stroke="#c9b48a" stroke-width="1.4"/>`;
-    if (i >= n - mature){ for (let j = 0; j < 6; j++) s += `<circle cx="${n2(x + 4 + (j % 3) * (w - 8) / 2)}" cy="${n2(y - h * 0.3 + Math.floor(j / 3) * h * 0.6)}" r="${n2(Math.min(2.8, w * 0.07))}" fill="#7fb2ff"/>`;
-      s += `<ellipse cx="${n2(x + w / 2)}" cy="${y}" rx="${n2(w * 0.2)}" ry="${n2(h * 0.14)}" fill="#ff9ec7"/>`; }
-    x += w + 1.5; }
+  for (let i = 0; i < n; i++){ const w = 10 + i * 2.6, h = 10 + i * 2.3, yo = y + Math.sin(i * 0.7) * (2 + i * 0.4), r = Math.min(3, h * 0.15);
+    s += `<path d="M${n2(x)},${n2(yo - h / 2 + 1)} Q${n2(x + w / 2)},${n2(yo - h / 2 - 1.5)} ${n2(x + w)},${n2(yo - h / 2 - 1)} Q${n2(x + w + r)},${n2(yo)} ${n2(x + w)},${n2(yo + h / 2 + 1)} Q${n2(x + w / 2)},${n2(yo + h / 2 + 1.5)} ${n2(x)},${n2(yo + h / 2 - 1)} Q${n2(x - r * 0.6)},${n2(yo)} ${n2(x)},${n2(yo - h / 2 + 1)}Z" fill="#f6efdf" stroke="#b09a6a" stroke-width="1.3"/>` +
+      `<line x1="${n2(x + w * 0.5)}" y1="${n2(yo - h * 0.32)}" x2="${n2(x + w * 0.5)}" y2="${n2(yo + h * 0.32)}" stroke="#e0d2b0" stroke-width="${n2(Math.max(1, w * 0.06))}" opacity=".7"/>`;
+    if (i >= n - mature){ for (let j = 0; j < 6; j++) s += `<circle cx="${n2(x + 4 + (j % 3) * (w - 8) / 2)}" cy="${n2(yo - h * 0.3 + Math.floor(j / 3) * h * 0.6)}" r="${n2(Math.min(2.8, w * 0.07))}" fill="#7fb2ff"/>`;
+      s += `<ellipse cx="${n2(x + w / 2)}" cy="${n2(yo)}" rx="${n2(w * 0.2)}" ry="${n2(h * 0.14)}" fill="#ff9ec7"/>`; }
+    x += w + 1.2; }
   return { svg: s, end: x };
 }
-function hmHydra(x, y, k){ k = k || 1;
-  return `<path d="M${x - 10 * k},${y + 46 * k} Q${x - 14 * k},${y + 10 * k} ${x - 9 * k},${y - 26 * k} L${x + 9 * k},${y - 26 * k} Q${x + 14 * k},${y + 10 * k} ${x + 10 * k},${y + 46 * k}Z" fill="#a8dc8e" stroke="#e0ffd0" stroke-width="1.6"/>` +
-    `<ellipse cx="${x}" cy="${y + 47 * k}" rx="${13 * k}" ry="${4 * k}" fill="#7fb86a"/><ellipse cx="${x}" cy="${y - 27 * k}" rx="${6 * k}" ry="${4 * k}" fill="#7fb86a"/>` +
-    [-1, -0.55, -0.15, 0.25, 0.65, 1].map(t => `<path d="M${x + t * 7 * k},${y - 28 * k} q${t * 18 * k},${-16 * k} ${t * 30 * k + 4 * k},${-4 * k} t${t * 8 * k},${14 * k}" fill="none" stroke="#a8dc8e" stroke-width="${2.6 * k}" stroke-linecap="round"/>`).join('') +
-    `<path d="M${x + 9 * k},${y + 8 * k} q${12 * k},${-4 * k} ${16 * k},${-14 * k} q${4 * k},${6 * k} ${-2 * k},${12 * k}" fill="#bfe8a8" stroke="#e0ffd0" stroke-width="1.2"/>`; }
-function hmCrab(x, y, k){ k = k || 1;
-  return [-1, 1].map(sg => [0, 1, 2].map(j => `<path d="M${x + sg * 18 * k},${y + (2 + j * 6) * k} q${sg * 14 * k},${4 * k} ${sg * 20 * k},${16 * k}" fill="none" stroke="#e0703e" stroke-width="${3 * k}" stroke-linecap="round"/>`).join('') +
-    `<path d="M${x + sg * 16 * k},${y - 8 * k} q${sg * 14 * k},${-14 * k} ${sg * 22 * k},${-10 * k}" fill="none" stroke="#e0703e" stroke-width="${3.4 * k}"/><path d="M${x + sg * 36 * k},${y - 22 * k} q${sg * 8 * k},${4 * k} ${sg * 2 * k},${10 * k} q${-sg * 6 * k},${-2 * k} ${-sg * 2 * k},${-10 * k}Z" fill="#f08a5a" stroke="#ffd0b0"/>`).join('') +
-    `<ellipse cx="${x}" cy="${y}" rx="${26 * k}" ry="${17 * k}" fill="#f08a5a" stroke="#ffd0b0" stroke-width="1.6"/><circle cx="${x - 7 * k}" cy="${y - 15 * k}" r="${3 * k}" fill="#222"/><circle cx="${x + 7 * k}" cy="${y - 15 * k}" r="${3 * k}" fill="#222"/>`; }
-function hmFish(x, y, k){ k = k || 1;
-  return `<path d="M${x + 30 * k},${y} l${16 * k},${-14 * k} l${-3 * k},${14 * k} l${3 * k},${14 * k}Z" fill="#5fb0d8"/><path d="M${x - 10 * k},${y - 16 * k} q${10 * k},${-12 * k} ${22 * k},${-2 * k}" fill="#5fb0d8"/>` +
-    `<path d="M${x - 32 * k},${y} Q${x - 4 * k},${y - 22 * k} ${x + 32 * k},${y} Q${x - 4 * k},${y + 22 * k} ${x - 32 * k},${y}Z" fill="#7fc8e8" stroke="#d8f4ff" stroke-width="1.6"/>` +
-    `<path d="M${x - 8 * k},${y - 10 * k} q${4 * k},${10 * k} 0,${20 * k}" fill="none" stroke="#4a98c0" stroke-width="1.4"/><circle cx="${x - 20 * k}" cy="${y - 4 * k}" r="${3 * k}" fill="#123"/>`; }
+/* هيدرا: جسم أنبوبي يستدق نحو القرص القاعدي، مخروط فمي وسبعة لوامس طويلة رفيعة عليها بطاريات لاسعة،
+   خصيتان (مخاريط) قرب اللوامس ومبيض فيه بيضة أسفل الجسم (خنثى)، وبرعم جانبي صغير */
+function hmHydra(x, y, k){ k = k || 1; const X = v => n2(x + v * k), Y = v => n2(y + v * k);
+  const body = `M${X(-6)},${Y(50)} C${X(-9)},${Y(30)} ${X(-12)},${Y(10)} ${X(-10)},${Y(-12)} C${X(-9)},${Y(-22)} ${X(-7)},${Y(-27)} ${X(-5)},${Y(-30)} L${X(5)},${Y(-30)} C${X(7)},${Y(-27)} ${X(10)},${Y(-22)} ${X(11)},${Y(-12)} C${X(13)},${Y(10)} ${X(9)},${Y(30)} ${X(6)},${Y(50)}Z`;
+  const ten = [[-1, -34, 0.9], [-0.66, -40, 1.05], [-0.33, -44, 1.15], [0, -46, 1.2], [0.33, -44, 1.15], [0.66, -40, 1.05], [1, -34, 0.9]].map(([d, ty, L], i) => {
+    const x0 = d * 4, x1 = d * 22 * L, x2 = d * 34 * L + (d === 0 ? 3 : 0), y1 = ty - 6, y2 = ty + 6 + Math.abs(d) * 14;
+    const path = `M${X(x0)},${Y(-31)} C${X(x0 + d * 6)},${Y(ty)} ${X(x1)},${Y(y1)} ${X(x2)},${Y(y2)}`;
+    const dots = [0.35, 0.55, 0.75, 0.92].map(u => { const px = (1 - u) ** 3 * x0 + 3 * (1 - u) ** 2 * u * (x0 + d * 6) + 3 * (1 - u) * u * u * x1 + u ** 3 * x2, py = (1 - u) ** 3 * -31 + 3 * (1 - u) ** 2 * u * ty + 3 * (1 - u) * u * u * y1 + u ** 3 * y2;
+      return `<circle cx="${X(px)}" cy="${Y(py)}" r="${n2(1.3 * k)}" fill="#f4ffe8"/>`; }).join('');
+    return `<path d="${path}" fill="none" stroke="#6fa85c" stroke-width="${n2(3.2 * k)}" stroke-linecap="round"/><path d="${path}" fill="none" stroke="#bfe8a8" stroke-width="${n2(1.8 * k)}" stroke-linecap="round"/>${dots}`; }).join('');
+  const bud = `<path d="M${X(10)},${Y(14)} q${n2(9 * k)},${n2(-3 * k)} ${n2(13 * k)},${n2(-12 * k)} l${n2(3 * k)},${n2(3 * k)} q${n2(-3 * k)},${n2(9 * k)} ${n2(-14 * k)},${n2(16 * k)}Z" fill="#b6e49c" stroke="#7fb86a" stroke-width="1"/>` +
+    [-1, 0, 1].map(d => `<path d="M${X(23)},${Y(1)} q${n2((4 + d * 3) * k)},${n2((-6 + d * 2) * k)} ${n2((7 + d * 4) * k)},${n2((-3 + d * 4) * k)}" fill="none" stroke="#9fd488" stroke-width="${n2(1.2 * k)}" stroke-linecap="round"/>`).join('');
+  return `${ten}<path d="${body}" fill="#a8dc8e" stroke="#5f9a4e" stroke-width="1.4"/>` +
+    `<path d="M${X(-3)},${Y(-24)} C${X(-6)},${Y(0)} ${X(-5)},${Y(26)} ${X(-3)},${Y(44)}" fill="none" stroke="#e8ffd8" stroke-width="${n2(2.4 * k)}" opacity=".55" stroke-linecap="round"/>` +
+    `<path d="M${X(-6)},${Y(-30)} Q${X(0)},${Y(-40)} ${X(6)},${Y(-30)}Z" fill="#8fc878" stroke="#5f9a4e" stroke-width="1"/>` +
+    `<ellipse cx="${X(0)}" cy="${Y(51)}" rx="${n2(9 * k)}" ry="${n2(3.2 * k)}" fill="#7fb86a" stroke="#5f9a4e" stroke-width="1"/>` +
+    [[-11, -16], [10, -18], [-12, -6], [11, -8]].map(([dx, dy]) => `<path d="M${X(dx)},${Y(dy - 3)} l${n2(Math.sign(dx) * 4 * k)},${n2(3 * k)} l${n2(-Math.sign(dx) * 4 * k)},${n2(3 * k)}Z" fill="#9fc8ff" stroke="#4a7ad0" stroke-width=".8"/>`).join('') +
+    `<ellipse cx="${X(-11)}" cy="${Y(22)}" rx="${n2(4.5 * k)}" ry="${n2(7 * k)}" fill="#ffb8d0" stroke="#c0507a" stroke-width="1"/><circle cx="${X(-11.5)}" cy="${Y(22)}" r="${n2(2.4 * k)}" fill="#ff7aa8"/>` + bud; }
+/* سرطان (من القشريات): درقة عريضة مسننة الحافة مع تموجات، كلّابتان بإصبع متحرك، أربعة أزواج أرجل مفصلية، وعينان على سويقتين */
+function hmCrab(x, y, k){ k = k || 1; const X = v => n2(x + v * k), Y = v => n2(y + v * k);
+  const leg = (sg, j) => { const bx = sg * (14 + j * 3), by = 2 + j * 6, k1 = [bx + sg * 14, by - 6 + j * 2], k2 = [bx + sg * 24, by + 10 + j * 2], tip = [bx + sg * 28, by + 22 + j];
+    return `<path d="M${X(bx)},${Y(by)} L${X(k1[0])},${Y(k1[1])} L${X(k2[0])},${Y(k2[1])} L${X(tip[0])},${Y(tip[1])}" fill="none" stroke="#a8401e" stroke-width="${n2(4 * k)}" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M${X(bx)},${Y(by)} L${X(k1[0])},${Y(k1[1])} L${X(k2[0])},${Y(k2[1])} L${X(tip[0])},${Y(tip[1])}" fill="none" stroke="#f0864e" stroke-width="${n2(2.4 * k)}" stroke-linecap="round" stroke-linejoin="round"/>` +
+      [k1, k2].map(q => `<circle cx="${X(q[0])}" cy="${Y(q[1])}" r="${n2(1.6 * k)}" fill="#c0502a"/>`).join(''); };
+  const claw = sg => `<path d="M${X(sg * 16)},${Y(-8)} Q${X(sg * 26)},${Y(-20)} ${X(sg * 30)},${Y(-22)}" fill="none" stroke="#a8401e" stroke-width="${n2(5 * k)}" stroke-linecap="round"/>` +
+    `<path d="M${X(sg * 28)},${Y(-20)} C${X(sg * 30)},${Y(-34)} ${X(sg * 46)},${Y(-38)} ${X(sg * 48)},${Y(-28)} C${X(sg * 48)},${Y(-24)} ${X(sg * 40)},${Y(-24)} ${X(sg * 38)},${Y(-27)} C${X(sg * 40)},${Y(-20)} ${X(sg * 36)},${Y(-14)} ${X(sg * 28)},${Y(-16)}Z" fill="#f08a5a" stroke="#a8401e" stroke-width="1.4"/>` +
+    `<path d="M${X(sg * 38)},${Y(-27)} C${X(sg * 44)},${Y(-22)} ${X(sg * 47)},${Y(-18)} ${X(sg * 49)},${Y(-22)}" fill="none" stroke="#a8401e" stroke-width="${n2(3 * k)}" stroke-linecap="round"/>` +
+    `<path d="M${X(sg * 33)},${Y(-30)} q${n2(sg * 5 * k)},${n2(-3 * k)} ${n2(sg * 9 * k)},0" fill="none" stroke="#ffd0b0" stroke-width="1.2" opacity=".7"/>`;
+  const shell = `M${X(-30)},${Y(-2)} C${X(-30)},${Y(-14)} ${X(-20)},${Y(-20)} ${X(0)},${Y(-20)} C${X(20)},${Y(-20)} ${X(30)},${Y(-14)} ${X(30)},${Y(-2)} C${X(30)},${Y(12)} ${X(16)},${Y(20)} ${X(0)},${Y(20)} C${X(-16)},${Y(20)} ${X(-30)},${Y(12)} ${X(-30)},${Y(-2)}Z`;
+  const teeth = Array.from({ length: 9 }, (_, i) => { const a = Math.PI + 0.25 + i * (Math.PI - 0.5) / 8, ex = Math.cos(a) * 30, ey = Math.sin(a) * 19 - 2;
+    return `<path d="M${X(ex - 2)},${Y(ey + 1)} l${n2(Math.cos(a) * 3 * k)},${n2(Math.sin(a) * 3 * k)} l${n2(3 * k)},${n2(1 * k)}Z" fill="#e0703e"/>`; }).join('');
+  return [-1, 1].map(sg => [0, 1, 2, 3].map(j => leg(sg, j)).join('') + claw(sg)).join('') +
+    `<path d="${shell}" fill="#f08a5a" stroke="#a8401e" stroke-width="1.6"/>${teeth}` +
+    `<path d="M${X(-16)},${Y(-6)} Q${X(0)},${Y(-12)} ${X(16)},${Y(-6)} M${X(-10)},${Y(4)} Q${X(0)},${Y(0)} ${X(10)},${Y(4)} M${X(0)},${Y(-14)} L${X(0)},${Y(10)}" fill="none" stroke="#c0582e" stroke-width="1.2" opacity=".7"/>` +
+    `<ellipse cx="${X(-8)}" cy="${Y(-10)}" rx="${n2(7 * k)}" ry="${n2(3 * k)}" fill="#ffd0b0" opacity=".45"/>` +
+    [-1, 1].map(sg => `<line x1="${X(sg * 6)}" y1="${Y(-19)}" x2="${X(sg * 8)}" y2="${Y(-27)}" stroke="#a8401e" stroke-width="${n2(2 * k)}"/><circle cx="${X(sg * 8)}" cy="${Y(-28)}" r="${n2(2.8 * k)}" fill="#1a1a1a" stroke="#fff" stroke-width=".6"/><circle cx="${X(sg * 8 - 0.8)}" cy="${Y(-28.8)}" r="${n2(0.8 * k)}" fill="#fff"/>`).join(''); }
+/* سمكة: جسم مغزلي بحراشف، غطاء خيشومي، خط جانبي، زعانف ظهرية وصدرية وحوضية وشرجية وذيلية مشقوقة بأشعة */
+let HM_FID = 0;
+function hmFish(x, y, k){ k = k || 1; const X = v => n2(x + v * k), Y = v => n2(y + v * k), id = 'hmFc' + (HM_FID++);
+  const body = `M${X(-34)},${Y(0)} C${X(-30)},${Y(-12)} ${X(-12)},${Y(-19)} ${X(8)},${Y(-16)} C${X(20)},${Y(-13)} ${X(28)},${Y(-6)} ${X(32)},${Y(-3)} L${X(32)},${Y(3)} C${X(28)},${Y(6)} ${X(20)},${Y(13)} ${X(8)},${Y(15)} C${X(-12)},${Y(18)} ${X(-30)},${Y(11)} ${X(-34)},${Y(0)}Z`;
+  const rays = (pts, c) => pts.map(([a, b]) => `<line x1="${X(a[0])}" y1="${Y(a[1])}" x2="${X(b[0])}" y2="${Y(b[1])}" stroke="${c}" stroke-width=".8" opacity=".7"/>`).join('');
+  const tail = `<path d="M${X(30)},${Y(0)} C${X(36)},${Y(-6)} ${X(42)},${Y(-16)} ${X(52)},${Y(-20)} C${X(48)},${Y(-8)} ${X(47)},${Y(-2)} ${X(44)},${Y(0)} C${X(47)},${Y(2)} ${X(48)},${Y(8)} ${X(52)},${Y(20)} C${X(42)},${Y(16)} ${X(36)},${Y(6)} ${X(30)},${Y(0)}Z" fill="#4f9fca" stroke="#2f6f95" stroke-width="1"/>` +
+    rays([[[32, 0], [50, -17]], [[32, 0], [47, -9]], [[32, 0], [47, 9]], [[32, 0], [50, 17]]], '#bfe6ff');
+  const dorsal = `<path d="M${X(-12)},${Y(-17)} L${X(-8)},${Y(-29)} L${X(-3)},${Y(-27)} L${X(2)},${Y(-30)} L${X(7)},${Y(-26)} L${X(12)},${Y(-27)} C${X(16)},${Y(-22)} ${X(18)},${Y(-17)} ${X(16)},${Y(-14)}Z" fill="#4f9fca" stroke="#2f6f95" stroke-width="1"/>` +
+    rays([[[-8, -17], [-8, -28]], [[-2, -17], [-3, -27]], [[3, -16], [2, -29]], [[8, -15], [7, -26]]], '#bfe6ff');
+  const fins = `<path d="M${X(-2)},${Y(14)} C${X(2)},${Y(22)} ${X(8)},${Y(24)} ${X(10)},${Y(23)} C${X(8)},${Y(18)} ${X(6)},${Y(15)} ${X(4)},${Y(14)}Z" fill="#4f9fca" stroke="#2f6f95" stroke-width=".8"/>` +
+    `<path d="M${X(14)},${Y(12)} L${X(18)},${Y(20)} L${X(24)},${Y(19)} L${X(22)},${Y(9)}Z" fill="#4f9fca" stroke="#2f6f95" stroke-width=".8"/>` +
+    `<path d="M${X(-14)},${Y(4)} C${X(-8)},${Y(6)} ${X(-2)},${Y(11)} ${X(-4)},${Y(14)} C${X(-9)},${Y(12)} ${X(-13)},${Y(9)} ${X(-14)},${Y(4)}Z" fill="#9fd4f0" stroke="#2f6f95" stroke-width=".8" opacity=".9"/>`;
+  let scales = ''; for (let c = 0; c < 8; c++) for (let r = -3; r <= 3; r++){ const sx = -14 + c * 5.5, sy = r * 4.4 + (c % 2) * 2.2; scales += `<path d="M${X(sx - 2.6)},${Y(sy - 2.2)} Q${X(sx + 1.6)},${Y(sy)} ${X(sx - 2.6)},${Y(sy + 2.2)}" fill="none" stroke="#3f8ab5" stroke-width=".7" opacity=".55"/>`; }
+  return tail + dorsal + `<clipPath id="${id}"><path d="${body}"/></clipPath>` +
+    `<path d="${body}" fill="#7fc8e8" stroke="#2f6f95" stroke-width="1.4"/><g clip-path="url(#${id})">${scales}<path d="M${X(-34)},${Y(6)} C${X(-10)},${Y(20)} ${X(20)},${Y(16)} ${X(32)},${Y(4)} L${X(32)},${Y(20)} L${X(-34)},${Y(20)}Z" fill="#e8f6ff" opacity=".5"/></g>` +
+    `<path d="M${X(-16)},${Y(-1)} C${X(0)},${Y(-4)} ${X(16)},${Y(-3)} ${X(30)},${Y(0)}" fill="none" stroke="#2f6f95" stroke-width=".9" stroke-dasharray="1.6 1.6" opacity=".8"/>` +
+    `<path d="M${X(-18)},${Y(-11)} C${X(-14)},${Y(-4)} ${X(-14)},${Y(4)} ${X(-18)},${Y(11)}" fill="none" stroke="#2f6f95" stroke-width="1.4"/>` + fins +
+    `<circle cx="${X(-25)}" cy="${Y(-4)}" r="${n2(3.6 * k)}" fill="#fff" stroke="#2f6f95" stroke-width=".8"/><circle cx="${X(-25.4)}" cy="${Y(-4)}" r="${n2(2.2 * k)}" fill="#102030"/><circle cx="${X(-26.2)}" cy="${Y(-5)}" r="${n2(0.8 * k)}" fill="#fff"/>` +
+    `<path d="M${X(-34)},${Y(1)} q${n2(3 * k)},${n2(1.6 * k)} ${n2(5 * k)},${n2(0.4 * k)}" fill="none" stroke="#2f6f95" stroke-width="1"/>`; }
 
 function huHerm(still){
   const exam = still || (typeof document !== 'undefined' && document.body.classList.contains('examMode'));

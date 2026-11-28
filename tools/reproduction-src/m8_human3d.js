@@ -178,7 +178,11 @@ const worm = (P, r, seg) => merge([tube({ pts: P, r: u => r * (1 - 0.35 * Math.a
 function hermModel(B){
   /* خطوة واحدة كبيرة في كل مرة (مثل الرسم المسطّح)، وأرقام الخطوات في الأسفل */
   const groups = [[], [], [], [], []];
-  const A = (i, mesh, o) => { const r = B.add(mesh, Object.assign({ pop: false, center: [0, 0, 0] }, o)); groups[i].push(r); return r; };
+  /* مثل المخطط: الخطوات الخمس عمود طولي، كل خطوة بمجسّمها واسمها، الحالية تتوهج والكاميرا تتبعها */
+  const HS = 0.52, HSP = 2.05, HY = i => -i * HSP;
+  const HT = (m, i) => { const p = new Array(m.p.length); for (let k = 0; k < m.p.length; k += 3){ p[k] = m.p[k] * HS; p[k + 1] = m.p[k + 1] * HS + HY(i); p[k + 2] = m.p[k + 2] * HS; } return { p, n: m.n, l: m.l, i: m.i }; };
+  const HP = (q, i) => [q[0] * HS, q[1] * HS + HY(i), q[2] * HS];
+  const A = (i, mesh, o) => { const r = B.add(HT(mesh, i), Object.assign({ pop: false, center: [0, HY(i), 0] }, o)); groups[i].push(r); return r; };
   /* دودة أرض: أنبوب يستدق عند الطرفين، حلقات، سرج قرب الرأس، ونقطة الرأس */
   const ew = (P, R) => { const N = P.length, rad = u => R * (u < 0.08 ? 0.4 + 0.6 * u / 0.08 : u > 0.9 ? 1 - 0.7 * (u - 0.9) / 0.1 : 1);
     const body = tube({ pts: spline(P, 4, false), r: rad, sides: 14 });
@@ -197,14 +201,57 @@ function hermModel(B){
   addWorm(0, W1, 0.3, 'huEarthworm');
   A(0, merge([1.05, 1.3, 1.55, 1.8].map(x => ball(0.1, [x, 0.12 + Math.sin(x) * 0.05, 0.3], 8))), fx('huMaleOrg', '#7fb2ff', { rimColor: '#ffffff' }));
   A(0, merge([0.45, 0.72].map(x => place(ellipsoid({ r: [0.13, 0.1, 0.1], rows: 8, cols: 10 }), { at: [x, 0.1, 0.3] }))), fx('huFemOrg', '#ff9ec7', { rimColor: '#ffffff' }));
-  /* 2) أمثلة */
+  /* 2) أمثلة — مجسّمات أقرب للواقع */
   const EXX = [2.4, 1.2, 0, -1.2, -2.4];
-  A(1, merge([place(capsule({ r: 0.14, len: 0.7, rows: 4, cols: 12 }), { at: [EXX[0], -0.1, 0] })].concat([-1, -0.5, 0, 0.5, 1].map(k => tube({ pts: spline([[EXX[0] + k * 0.06, 0.38, 0], [EXX[0] + k * 0.3, 0.7, 0.05], [EXX[0] + k * 0.42, 0.6, 0]], 4, false), r: 0.025, sides: 4 })))), fx('huHydra', '#a8dc8e', { rimColor: '#e0ffd0' }));
-  A(1, merge([ball(0.09, [EXX[1], 0.75, 0], 8)].concat(Array.from({ length: 11 }, (_, j) => place(G3.superEll({ h: [0.05 + j * 0.006, 0.04, 0.04 + j * 0.003], e: 0.3, rows: 3, cols: 8 }), { at: [EXX[1], 0.6 - j * 0.12, 0] })))), fx('huTapeworm', '#f6efdf', { rimColor: '#ffffff' }));
-  const w2 = ew(Array.from({ length: 6 }, (_, j) => [EXX[2] - 0.15 + Math.sin(j) * 0.1, -0.6 + j * 0.26, 0]), 0.1);
-  A(1, w2.body, fx('huEarthworm', '#e08a86', { rimColor: '#ffd8d4' })); A(1, w2.clit, fx('huEarthworm', '#c45a6a'));
-  A(1, merge([place(ellipsoid({ r: [0.32, 0.14, 0.24], rows: 8, cols: 12 }), { at: [EXX[3], 0, 0] })].concat([-1, 1].flatMap(sg => [0, 1, 2].map(j => tube({ pts: [[EXX[3] + sg * 0.25, -0.02, -0.12 + j * 0.12], [EXX[3] + sg * 0.48, -0.18, -0.18 + j * 0.18]], r: 0.03, sides: 4 }))))), fx('huCrust', '#f08a5a', { rimColor: '#ffd0b0' }));
-  A(1, merge([place(ellipsoid({ r: [0.36, 0.16, 0.1], rows: 8, cols: 12 }), { at: [EXX[4], 0, 0] }), place(ellipsoid({ r: [0.04, 0.16, 0.12], rows: 4, cols: 6 }), { at: [EXX[4] + 0.4, 0, 0] })]), fx('huFishH', '#7fc8e8', { rimColor: '#e0f6ff' }));
+  /* هيدرا: جسم أنبوبي يستدق نحو القرص القاعدي، مخروط فمي، سبعة لوامس طويلة منحنية بعقد لاسعة، خصى ومبيض، وبرعم */
+  { const hx = EXX[0], hb = [hx, -0.75, 0];
+    const body = tube({ pts: spline([hb, [hx - 0.02, -0.3, 0], [hx + 0.02, 0.15, 0], [hx, 0.45, 0]], 6, false), r: u => 0.06 + 0.09 * Math.sin(Math.min(1, u * 1.15) * Math.PI * 0.85), sides: 14 });
+    const hyp = place(ellipsoid({ r: [0.07, 0.07, 0.07], rows: 6, cols: 10, disp: q => 1 + 0.4 * Math.max(0, q[1]) }), { at: [hx, 0.48, 0] });
+    const tens = Array.from({ length: 7 }, (_, i) => { const a = i / 7 * 6.2832, d = [Math.cos(a), 0, Math.sin(a)], L = 0.55 + (i % 2) * 0.12;
+      return tube({ pts: spline([[hx + d[0] * 0.05, 0.5, d[2] * 0.05], [hx + d[0] * 0.2, 0.72, d[2] * 0.2], [hx + d[0] * 0.38 * L / 0.55, 0.62, d[2] * 0.38 * L / 0.55], [hx + d[0] * 0.5 * L / 0.55, 0.3, d[2] * 0.5 * L / 0.55]], 6, false), r: u => 0.022 * (1 - 0.6 * u), sides: 6 }); });
+    const knots = merge(Array.from({ length: 7 }, (_, i) => { const a = i / 7 * 6.2832, d = [Math.cos(a), 0, Math.sin(a)]; return merge([0.3, 0.42, 0.52].map((f, j) => ball(0.016, [hx + d[0] * f, 0.7 - j * 0.12, d[2] * f], 4))); }));
+    A(1, merge([body, hyp, place(ellipsoid({ r: [0.1, 0.03, 0.1], rows: 4, cols: 12 }), { at: hb })]), fx('huHydra', '#a8dc8e', { rimColor: '#e8ffd8' }));
+    A(1, merge(tens), fx('huHydra', '#9fd488', { rimColor: '#e8ffd8' })); A(1, knots, fx('huHydra', '#f4ffe8'));
+    A(1, merge([[0.13, 0.2], [-0.13, 0.25], [0.12, 0.05]].map(([dx, y]) => place(ellipsoid({ r: [0.04, 0.05, 0.04], rows: 5, cols: 8, disp: q => 1 + 0.6 * Math.max(0, q[0] * Math.sign(dx)) }), { at: [hx + dx, y, 0.03] }))), fx('huHydra', '#9fc8ff'));
+    A(1, place(ellipsoid({ r: [0.07, 0.11, 0.07], rows: 8, cols: 10 }), { at: [hx - 0.13, -0.3, 0.03] }), fx('huHydra', '#ffb8d0'));
+    A(1, merge([tube({ pts: [[hx + 0.12, -0.2, 0], [hx + 0.28, -0.05, 0]], r: u => 0.04 * (1 - 0.4 * u), sides: 8 })].concat([-1, 0, 1].map(k => tube({ pts: [[hx + 0.28, -0.05, 0], [hx + 0.34 + k * 0.03, 0.06, k * 0.04]], r: 0.01, sides: 4 })))), fx('huHydra', '#b6e49c')); }
+  /* دودة شريطية: رأس بممصات وتاج خطاطيف، عنق، وشريط قطع متموج يكبر نحو الأسفل */
+  { const tx = EXX[1], top = 0.78; let yy = top - 0.24; const seg = [];
+    for (let j = 0; j < 9; j++){ const h = 0.045 + j * 0.005, w = 0.06 + j * 0.009; yy -= h + 0.006; seg.push(place(G3.superEll({ h: [w, h, 0.018 + j * 0.002], e: 0.35, rows: 4, cols: 10 }), { at: [tx + Math.sin(j * 0.7) * 0.05, yy, 0] })); yy -= h; }
+    A(1, merge([ball(0.08, [tx, top, 0], 10), tube({ pts: [[tx, top - 0.07, 0], [tx, top - 0.24, 0]], r: 0.025, sides: 6 })].concat(seg)), fx('huTapeworm', '#f6efdf', { rimColor: '#ffffff' }));
+    A(1, merge([[0.05, 0.03], [-0.05, 0.03], [0.05, -0.03], [-0.05, -0.03]].map(([dx, dy]) => ball(0.028, [tx + dx, top + dy, 0.055], 6))), fx('huTapeworm', '#d8c8a0'));
+    A(1, merge(Array.from({ length: 10 }, (_, j) => { const a = j / 10 * 6.2832; return tube({ pts: [[tx + Math.cos(a) * 0.04, top + 0.07, Math.sin(a) * 0.04], [tx + Math.cos(a) * 0.07, top + 0.1, Math.sin(a) * 0.07]], r: 0.008, sides: 4 }); })), fx('huTapeworm', '#8a6a3a')); }
+  const w2 = ew(Array.from({ length: 7 }, (_, j) => [EXX[2] - 0.12 + Math.sin(j * 0.9) * 0.12, -0.7 + j * 0.24, Math.cos(j * 0.8) * 0.05]), 0.1);
+  A(1, w2.body, fx('huEarthworm', '#e08a86', { rimColor: '#ffd8d4' })); A(1, w2.rings, fx('huEarthworm', '#b8605e')); A(1, w2.clit, fx('huEarthworm', '#c45a6a'));
+  /* سرطان: درقة عريضة مسننة، كلّابتان، ثمانية أرجل مفصلية، عينان على سويقتين */
+  { const cx = EXX[3], cy = 0;
+    const shell = place(G3.superEll({ h: [0.34, 0.12, 0.25], e: 0.55, rows: 10, cols: 22, disp: q => 1 + 0.05 * Math.cos(Math.atan2(q[2], q[0]) * 9) * (q[1] > -0.2 ? 1 : 0) }), { at: [cx, cy, 0] });
+    const legs = [-1, 1].flatMap(sg => [0, 1, 2, 3].map(j => { const z = -0.12 + j * 0.08, b = [cx + sg * 0.28, cy - 0.02, z], k1 = [cx + sg * 0.48, cy + 0.08, z + (j - 1.5) * 0.04], k2 = [cx + sg * 0.62, cy - 0.12, z + (j - 1.5) * 0.08], tip = [cx + sg * 0.66, cy - 0.3, z + (j - 1.5) * 0.1];
+      return merge([tube({ pts: [b, k1], r: 0.03, sides: 6 }), tube({ pts: [k1, k2], r: 0.025, sides: 6 }), tube({ pts: [k2, tip], r: u => 0.02 * (1 - 0.7 * u), sides: 6 }), ball(0.03, k1, 5), ball(0.026, k2, 5)]); }));
+    const claws = [-1, 1].map(sg => { const sh = [cx + sg * 0.3, cy + 0.02, 0.2], el = [cx + sg * 0.45, cy + 0.1, 0.38], palm = [cx + sg * 0.48, cy + 0.14, 0.52];
+      return merge([tube({ pts: [sh, el], r: 0.045, sides: 8 }), tube({ pts: [el, palm], r: 0.05, sides: 8 }), place(ellipsoid({ r: [0.09, 0.07, 0.13], rows: 8, cols: 10 }), { at: palm }),
+        place(ellipsoid({ r: [0.03, 0.03, 0.1], rows: 5, cols: 8 }), { at: add(palm, [sg * -0.03, 0.03, 0.15]) }), place(ellipsoid({ r: [0.025, 0.025, 0.09], rows: 5, cols: 8 }), { at: add(palm, [sg * 0.04, -0.03, 0.14]) })]); });
+    /* نميل السرطان نحو الناظر حتى تظهر درقته وأرجله */
+    const tilt = m => { const c = Math.cos(0.75), sn = Math.sin(0.75), p = m.p.slice(), n = m.n.slice();
+      for (let k = 0; k < p.length; k += 3){ const y = p[k + 1] - cy, z = p[k + 2]; p[k + 1] = cy + y * c - z * sn; p[k + 2] = y * sn + z * c; const ny = n[k + 1], nz = n[k + 2]; n[k + 1] = ny * c - nz * sn; n[k + 2] = ny * sn + nz * c; }
+      return { p, n, l: m.l, i: m.i }; };
+    A(1, tilt(shell), fx('huCrust', '#f08a5a', { rimColor: '#ffd0b0' })); A(1, tilt(merge(legs.concat(claws))), fx('huCrust', '#d8683a', { rimColor: '#ffc0a0' }));
+    A(1, tilt(merge([-1, 1].flatMap(sg => [tube({ pts: [[cx + sg * 0.07, cy + 0.08, 0.22], [cx + sg * 0.09, cy + 0.2, 0.26]], r: 0.012, sides: 5 }), ball(0.03, [cx + sg * 0.09, cy + 0.22, 0.27], 6)]))), fx('huCrust', '#1a1a1a')); }
+  /* سمكة: جسم مغزلي مضغوط جانبياً، زعانف ظهرية وذيلية مشقوقة وصدرية وحوضية، غطاء خيشومي وعين */
+  { const fx0 = EXX[4];
+    const body = place(ellipsoid({ r: [0.42, 0.18, 0.09], rows: 12, cols: 18, disp: q => 1 - 0.35 * Math.max(0, q[0]) * Math.max(0, q[0]) }), { at: [fx0, 0, 0] });
+    const fin = (pts, th) => { const m = G3.mk(), push = v => { m.p.push(v[0], v[1], v[2]); m.l.push(v[0], v[1], v[2]); return m.p.length / 3 - 1; };
+      const F = pts.map(p => push([p[0], p[1], th])), Bk = pts.map(p => push([p[0], p[1], -th]));
+      for (let i = 1; i < pts.length - 1; i++){ m.i.push(F[0], F[i], F[i + 1], Bk[0], Bk[i + 1], Bk[i]); }
+      return G3.computeNormals(m); };
+    const tail = fin([[fx0 + 0.36, 0, 0], [fx0 + 0.62, 0.22, 0], [fx0 + 0.55, 0, 0], [fx0 + 0.62, -0.22, 0]], 0.012);
+    const dorsal = fin([[fx0 - 0.15, 0.15, 0], [fx0 - 0.08, 0.32, 0], [fx0 + 0.05, 0.3, 0], [fx0 + 0.18, 0.2, 0], [fx0 + 0.18, 0.13, 0]], 0.01);
+    const anal = fin([[fx0 + 0.1, -0.13, 0], [fx0 + 0.16, -0.24, 0], [fx0 + 0.26, -0.2, 0], [fx0 + 0.25, -0.1, 0]], 0.01);
+    const pec = [-1, 1].map(sg => place(ellipsoid({ r: [0.09, 0.04, 0.012], rows: 4, cols: 8 }), { at: [fx0 - 0.17, -0.05, sg * 0.1], dir: norm([1, -0.6, sg * 0.4]) }));
+    A(1, body, fx('huFishH', '#7fc8e8', { rimColor: '#e8f8ff' }));
+    A(1, merge([tail, dorsal, anal].concat(pec)), fx('huFishH', '#4f9fca', { rimColor: '#bfe6ff' }));
+    A(1, merge([-1, 1].map(sg => ball(0.035, [fx0 - 0.3, 0.04, sg * 0.07], 8))), fx('huFishH', '#102030'));
+    A(1, merge([-1, 1].map(sg => tube({ pts: spline([[fx0 - 0.2, 0.12, sg * 0.075], [fx0 - 0.17, 0, sg * 0.09], [fx0 - 0.2, -0.12, sg * 0.075]], 4, false), r: 0.01, sides: 4 }))), fx('huFishH', '#2f6f95')); }
   /* 3) دودتان متعاكستان تتبادلان النطف */
   addWorm(2, wline(0.32, -2.6, 2.6, 10, 0.05, 0.1), 0.22, 'huEarthworm');
   addWorm(2, wline(-0.32, 2.6, -2.6, 10, 0.05, -0.1, 1), 0.22, 'huEarthworm');
@@ -226,27 +273,29 @@ function hermModel(B){
     .concat(Array.from({ length: 14 }, (_, j) => place(G3.superEll({ h: [PH(j), 0.06 + j * 0.01, 0.03 + j * 0.002], e: 0.3, rows: 4, cols: 10 }), { at: [PX[j], 0, 0] })))), fx('huTapeworm', '#f6efdf', { rimColor: '#ffffff' }));
   A(4, merge(Array.from({ length: 4 }, (_, j) => { const x = PX[10 + j]; return merge([ball(0.035, [x - 0.06, 0.08, 0.06], 5), ball(0.035, [x + 0.06, -0.08, 0.06], 5), ball(0.035, [x + 0.06, 0.08, 0.06], 5)]); })), fx('huTapeworm', '#7fb2ff'));
   A(4, merge(Array.from({ length: 4 }, (_, j) => { const x = PX[10 + j]; return place(ellipsoid({ r: [0.07, 0.05, 0.03], rows: 5, cols: 8 }), { at: [x, 0, 0.07] }); })), fx('huTapeworm', '#ff9ec7'));
-  B.label('huEarthworm', [-1.8, 0.2, 0.25], [-1, 0.5, 0.2], () => STG.idx === 0);
-  B.label('huMaleOrg', [1.4, 0.2, 0.35], [1, 0.6, 0.2], () => STG.idx === 0);
-  B.label('huFemOrg', [0.6, 0.2, 0.35], [0.2, 1, 0.3], () => STG.idx === 0);
-  B.label('huHydra', [EXX[0], 0.7, 0], [0.4, 1, 0.2], () => STG.idx === 1);
-  B.label('huTapeworm', [EXX[1], 0.8, 0], [0.2, 1, 0.2], () => STG.idx === 1);
-  B.label('huEarthworm', [EXX[2] - 0.1, 0.3, 0.1], [0, 1, 0.2], () => STG.idx === 1);
-  B.label('huCrust', [EXX[3], 0.12, 0.1], [0, 1, 0.2], () => STG.idx === 1);
-  B.label('huFishH', [EXX[4] - 0.3, 0.05, 0.05], [-1, 0.4, 0.2], () => STG.idx === 1);
-  B.label('huEarthworm', [-2.0, 0.35, 0.2], [-1, 0.5, 0.2], () => STG.idx === 2);
-  B.label('huSpEx', [0, 0, 0.25], [0.3, -1, 0.4], () => STG.idx === 2);
-  B.label('huTimeMat', [1.25, 0.45, 0.3], [1, 0.6, 0.3], () => STG.idx === 3);
-  B.label('huTapeworm', T0, [-1, 0.5, 0.2], () => STG.idx === 4);
+  B.label('huEarthworm', HP([-1.8, 0.2, 0.25], 0), [-1, 0.5, 0.2], () => STG.idx === 0);
+  B.label('huMaleOrg', HP([1.4, 0.2, 0.35], 0), [1, 0.6, 0.2], () => STG.idx === 0);
+  B.label('huFemOrg', HP([0.6, 0.2, 0.35], 0), [0.2, 1, 0.3], () => STG.idx === 0);
+  B.label('huHydra', HP([EXX[0], 0.7, 0], 1), [0.4, 1, 0.2], () => STG.idx === 1);
+  B.label('huTapeworm', HP([EXX[1], 0.8, 0], 1), [0.2, 1, 0.2], () => STG.idx === 1);
+  B.label('huEarthworm', HP([EXX[2] - 0.1, 0.3, 0.1], 1), [0, 1, 0.2], () => STG.idx === 1);
+  B.label('huCrust', HP([EXX[3], 0.12, 0.1], 1), [0, 1, 0.2], () => STG.idx === 1);
+  B.label('huFishH', HP([EXX[4] - 0.3, 0.05, 0.05], 1), [-1, 0.4, 0.2], () => STG.idx === 1);
+  B.label('huEarthworm', HP([-2.0, 0.35, 0.2], 2), [-1, 0.5, 0.2], () => STG.idx === 2);
+  B.label('huSpEx', HP([0, 0, 0.25], 2), [0.3, -1, 0.4], () => STG.idx === 2);
+  B.label('huTimeMat', HP([1.25, 0.45, 0.3], 3), [1, 0.6, 0.3], () => STG.idx === 3);
+  B.label('huTapeworm', HP(T0, 4), [-1, 0.5, 0.2], () => STG.idx === 4);
   const NM = ['الخناث: أعضاء ذكرية وأنثوية في نفس الفرد', 'أمثلة على الخناث', 'تبادل الخلايا التناسلية', 'النضج في أوقات متباينة', 'الدودة الشريطية تخصب نفسها'];
-  B.caption([0, 1.35, 0], () => [NM[STG.idx] || '']);
-  B.caption([0, -1.55, 0], () => [[0, 1, 2, 3, 4].map(i => i === STG.idx ? '◀' + (i + 1) + '▶' : String(i + 1)).join('   ')]);
+  NM.forEach((nm, i) => B.caption([0, HY(i) + 0.82, 0], () => [(STG.idx === i ? '◀ ' : '') + (i + 1) + ' · ' + nm + (STG.idx === i ? ' ▶' : '')]));
+  for (let i = 0; i < 4; i++) A(i, merge([tube({ pts: [[2.9, -1.0, 0], [2.9, -2.0, 0]], r: 0.05, sides: 6 }), place(ellipsoid({ r: [0.12, 0.24, 0.12], rows: 5, cols: 8, disp: q => 1 - 0.85 * Math.max(0, -q[1]) }), { at: [2.9, -2.02, 0], dir: [0, -1, 0] })]), { color: '#e8e0d0', rim: 0.5 });
   let last = -1;
-  return { dist: 8.6, yaw: 0, pitch: 0.12, target: [0, 0, 0], live2d: true,
+  return { dist: 6.4, yaw: 0, pitch: 0.08, target: [0, 0, 0], live2d: true,
+    camGoal: () => ({ yaw: 0, pitch: 0.2, dist: document.body.classList.contains('fs') ? 5.4 : 6.4, target: [0, HY(Math.max(0, STG.idx)) + 0.15, 0] }),
     anim(t){ const s = STG.idx;
-      if (s !== last){ last = s; groups.forEach((G, i) => G.forEach(o => { o.hide = i !== s; })); }
-      B.update(exO, ex(t)); const ph = (t * 0.14) % 1; zM.alpha = ph < 0.5 ? 1 : 0.3; zF.alpha = ph >= 0.5 ? 1 : 0.3;
-      if (s === 3) B.update(cur, place(capsule({ r: 0.02, len: 0.5, rows: 2, cols: 6 }), { at: [-1.9 + ph * 3.8, -0.6, 0.05] })); } };
+      if (s !== last){ last = s; groups.forEach((G, i) => G.forEach(o => { if (o.base === undefined) o.base = o.alpha === undefined ? 1 : o.alpha; o.alpha = i === s ? o.base : o.base * 0.75; o.glow = 0; })); }
+      (groups[s] || []).forEach(o => { o.glow = 0.3 + 0.25 * Math.sin(t * 4); });
+      B.update(exO, HT(ex(t), 2)); const ph = (t * 0.14) % 1; zM.alpha = ph < 0.5 ? 1 : 0.3; zF.alpha = ph >= 0.5 ? 1 : 0.3;
+      B.update(cur, HT(place(capsule({ r: 0.02, len: 0.5, rows: 2, cols: 6 }), { at: [-1.9 + ph * 3.8, -0.6, 0.05] }), 3)); } };
 }
 
 /* ═════════════ 7) الدورة المبيضية والرحمية (ص117–121) — ثلاث محطات تتحرك مع اليوم ═════════════
