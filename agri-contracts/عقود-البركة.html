@@ -2580,11 +2580,16 @@ ${main}`;
     const onKey = (e) => {
       if (e.key === "Escape") close();
     };
+    let busy = false;
     const act = async (fn) => {
+      if (busy) return;
+      busy = true;
       try {
         await fn();
       } catch (err) {
         toast(err.message || "تعذّر تنفيذ العملية", "error");
+      } finally {
+        busy = false;
       }
     };
     const copies = doc.copies && doc.copies.length ? doc.copies : ["shop"];
@@ -2847,17 +2852,22 @@ ${main}`;
   }
   function printActions(kind, getDoc, getSettings, getCopies) {
     const label = kind === "receipt" ? "الوصل" : "العقد";
+    let busy = false;
     const withHtml = async (fn) => {
+      if (busy) return;
       const doc = getDoc();
       if (!doc) {
         toast(`احفظ ${label} أولاً`, "warn");
         return;
       }
+      busy = true;
       try {
         const html = await buildHtml(kind, doc, getSettings(), getCopies());
         await fn(html, doc);
       } catch (err) {
         toast(err && err.message ? err.message : "تعذّرت العملية", "error");
+      } finally {
+        busy = false;
       }
     };
     const printBtn = h("button", {

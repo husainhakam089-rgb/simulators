@@ -71,11 +71,16 @@ export async function openDocument(kind, doc, settings, hooks = {}) {
     if (e.key === 'Escape') close();
   };
 
+  let busy = false; // لا مهمتين معاً من ضغطتين سريعتين
   const act = async (fn) => {
+    if (busy) return;
+    busy = true;
     try {
       await fn();
     } catch (err) {
       toast(err.message || 'تعذّر تنفيذ العملية', 'error');
+    } finally {
+      busy = false;
     }
   };
 

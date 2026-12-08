@@ -52,8 +52,13 @@ public class NativePrintPlugin extends Plugin {
     /** مهلة تحميل الخطوط والصور المضمّنة قبل التحويل. */
     private static final long SETTLE_MS = 700;
 
-    /** يبقى حيّاً ما دامت مهمة الطباعة قائمة؛ إتلافه أثناءها يُفشلها. */
-    private WebView printWebView;
+    /**
+     * صفحات الطباعة التي لم ينتهِ نظام الطباعة منها بعد. كل مهمة تحتفظ
+     * بصفحتها حتى onFinish. كان هنا حقل واحد تُتلف صفحته عند كل طباعة
+     * جديدة، فإن كانت المهمة السابقة ما زالت تُرسل علقت في طابور الطباعة
+     * وظهرت الطابعة «مشغولة» لكل ما بعدها.
+     */
+    private final java.util.Set<WebView> activePrintViews = new java.util.HashSet<>();
 
     private interface WebViewReady {
         void onReady(WebView webView);
@@ -97,16 +102,9 @@ public class NativePrintPlugin extends Plugin {
         if (disposeAfter) {
             root.addView(webView);
         } else {
-            // الطباعة والتحويل إلى PDF كلاهما يقرأ من الـ WebView بعد رجوع
-            // هذه الدالة، فلا يجوز إتلافه هنا.
-            if (printWebView != null) {
-                ViewGroup old = (ViewGroup) printWebView.getParent();
-                if (old != null) {
-                    old.removeView(printWebView);
-                }
-                printWebView.destroy();
-            }
-            printWebView = webView;
+            // نظام الطباعة يقرأ من الـ WebView بعد رجوع هذه الدالة، فيبقى حتى
+            // تنتهي مهمته (releasePrintView من onFinish)، ولا يمسّ مهمة غيره.
+            activePrintViews.add(webView);
             root.addView(webView);
         }
 
@@ -159,7 +157,34 @@ public class NativePrintPlugin extends Plugin {
         onUi(call, () -> withLoadedWebView(html, pageCount, false, webView -> {
             try {
                 PrintManager printManager = (PrintManager) getContext().getSystemService(Context.PRINT_SERVICE);
-                PrintDocumentAdapter adapter = webView.createPrintDocumentAdapter(jobName);
+                final PrintDocumentAdapter inner = webView.createPrintDocumentAdapter(jobName);
+                // غلاف يمرّر كل شيء كما هو، ويحرّر صفحة هذه المهمة وحدها حين
+                // يعلن نظام الطباعة انتهاءه منها.
+                PrintDocumentAdapter adapter = new PrintDocumentAdapter() {
+                    @Override
+                    public void onStart() {
+                        inner.onStart();
+                    }
+
+                    @Override
+                    public void onLayout(PrintAttributes oldAttributes, PrintAttributes newAttributes,
+                            android.os.CancellationSignal cancellationSignal, LayoutResultCallback callback,
+                            android.os.Bundle extras) {
+                        inner.onLayout(oldAttributes, newAttributes, cancellationSignal, callback, extras);
+                    }
+
+                    @Override
+                    public void onWrite(android.print.PageRange[] pages, android.os.ParcelFileDescriptor destination,
+                            android.os.CancellationSignal cancellationSignal, WriteResultCallback callback) {
+                        inner.onWrite(pages, destination, cancellationSignal, callback);
+                    }
+
+                    @Override
+                    public void onFinish() {
+                        inner.onFinish();
+                        webView.post(() -> releasePrintView(webView));
+                    }
+                };
                 PrintAttributes attributes = new PrintAttributes.Builder()
                         .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
                         .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
@@ -170,6 +195,18 @@ public class NativePrintPlugin extends Plugin {
                 call.reject("تعذّر فتح نظام الطباعة: " + e.getMessage());
             }
         }));
+    }
+
+    /** إتلاف صفحة مهمة طباعة انتهت. */
+    private void releasePrintView(WebView webView) {
+        if (!activePrintViews.remove(webView)) {
+            return;
+        }
+        ViewGroup parent = (ViewGroup) webView.getParent();
+        if (parent != null) {
+            parent.removeView(webView);
+        }
+        webView.destroy();
     }
 
     /** الطريقة الثانية: تحويل إلى PDF ثم إرسال مباشر للطابعة عبر IPP. */

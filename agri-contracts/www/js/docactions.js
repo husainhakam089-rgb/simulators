@@ -50,17 +50,23 @@ export function printActions(kind, getDoc, getSettings, getCopies) {
 
   // بلا هذا الالتقاط يضيع أي فشل في الطباعة أو المشاركة بصمت: الوعد
   // مرفوض ولا أحد ينتظره، ومستمع window.error لا يلتقط الوعود المرفوضة.
+  // ضغطتان سريعتان كانتا ترسلان مهمتي طباعة معاً للطابعة نفسها
+  let busy = false;
   const withHtml = async (fn) => {
+    if (busy) return;
     const doc = getDoc();
     if (!doc) {
       toast(`احفظ ${label} أولاً`, 'warn');
       return;
     }
+    busy = true;
     try {
       const html = await buildHtml(kind, doc, getSettings(), getCopies());
       await fn(html, doc);
     } catch (err) {
       toast(err && err.message ? err.message : 'تعذّرت العملية', 'error');
+    } finally {
+      busy = false;
     }
   };
 
