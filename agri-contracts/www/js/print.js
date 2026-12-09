@@ -2,7 +2,8 @@
 
 import { escapeHtml, formatDate, formatMoney, formatTime, dayNameFromISO, formatDocNumber, toArabicDigits } from './util.js';
 import { amountPhrase } from './tafqeet.js';
-import { toast } from './ui.js';
+import { ask, toast } from './ui.js';
+import { htmlToPdf, shareOrDownload } from './webpdf.js';
 import * as art from './artwork.js';
 
 export const COPY_LABELS = {
@@ -435,6 +436,38 @@ export async function printDocument(html, { jobName = 'عقد', settings = {} } 
 }
 
 /**
+ * النسخة الأونلاين: PDF يُولَّد في المتصفح ثم قائمة المشاركة (تطبيق الطابعة،
+ * واتساب…) أو التنزيل. إن تعذّر التوليد تُفتح الطباعة، ومنها «حفظ كـ PDF».
+ */
+async function shareFromBrowser(html, fileName, title) {
+  toast('جارٍ تجهيز ملف PDF…');
+  let blob;
+  try {
+    blob = await htmlToPdf(html);
+  } catch {
+    toast('تعذّر تجهيز PDF هنا — ستُفتح الطباعة، ومنها اختر «حفظ كـ PDF»', 'warn');
+    await printViaIframe(html);
+    return false;
+  }
+  let result = await shareOrDownload(blob, fileName, title);
+  if (result === 'needs-tap') {
+    // سفاري يطلب أن تأتي المشاركة من ضغطة مباشرة، والتوليد أخذ وقتاً
+    const yes = await ask('ملف PDF جاهز', { yes: '📤 مشاركة', no: 'تنزيل' });
+    result = yes ? await shareOrDownload(blob, fileName, title) : 'downloaded';
+    if (!yes) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = fileName;
+      document.body.append(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    }
+  }
+  if (result === 'downloaded') toast('نُزّل ملف PDF', 'ok');
+  return result === 'shared';
+}
+
+/**
  * مشاركة ملف نصّي جاهز (النسخة الاحتياطية).
  * تنزيل blob عبر رابط لا يعمل داخل WebView أندرويد، فيُمرَّر المحتوى
  * للطبقة الأصلية لتكتبه وتفتح قائمة المشاركة.
@@ -455,10 +488,7 @@ export async function shareTextFile(text, { fileName, mimeType = 'application/js
 /** مشاركة نسخة PDF (واتساب مثلاً). */
 export async function shareDocument(html, { fileName = 'عقد.pdf', title = 'عقد' } = {}) {
   const plugin = nativePlugin();
-  if (!plugin || !plugin.sharePdf) {
-    toast('المشاركة كملف PDF متاحة داخل التطبيق على الهاتف فقط', 'warn');
-    return false;
-  }
+  if (!plugin || !plugin.sharePdf) return shareFromBrowser(html, fileName, title);
   await plugin.sharePdf({ html, fileName, title, pageCount: countPages(html) });
   return true;
 }

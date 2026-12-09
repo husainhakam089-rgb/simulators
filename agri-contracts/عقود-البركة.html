@@ -2011,47 +2011,6 @@ html, body {
     }
   });
 
-  // www/js/doclist.js
-  function docRow(doc, onOpen) {
-    const isReceipt = doc.kind === "receipt";
-    const who = (isReceipt ? doc.buyerName : doc.buyer && doc.buyer.name) || "—";
-    const what = isReceipt ? doc.tool || "وصل" : [doc.machineType, doc.brand].filter(Boolean).join(" — ") || "عقد";
-    const open2 = () => onOpen(doc);
-    return h(
-      "div",
-      {
-        class: `docrow ${isReceipt ? "docrow--receipt" : ""}`,
-        role: "button",
-        tabindex: "0",
-        onclick: open2,
-        onkeydown: (e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            open2();
-          }
-        }
-      },
-      h(
-        "div",
-        { class: "docrow__line" },
-        h("b", { class: "docrow__who", text: who }),
-        h("span", { class: "docrow__no", text: formatDocNumber(doc.number) })
-      ),
-      h(
-        "div",
-        { class: "docrow__line docrow__line--sub" },
-        h("span", { class: "docrow__what", text: what }),
-        h("span", { class: "docrow__date", text: formatDate(doc.date) })
-      )
-    );
-  }
-  var init_doclist = __esm({
-    "www/js/doclist.js"() {
-      init_ui();
-      init_util();
-    }
-  });
-
   // www/js/tafqeet.js
   function underThousand(n) {
     const parts = [];
@@ -2128,6 +2087,180 @@ html, body {
         ["مليار", "ملياران", "مليارات"],
         ["ترليون", "ترليونان", "ترليونات"]
       ];
+    }
+  });
+
+  // www/js/webpdf.js
+  function loadInFrame(html) {
+    return new Promise((resolve, reject) => {
+      const frame = document.createElement("iframe");
+      frame.setAttribute("aria-hidden", "true");
+      frame.style.cssText = `position:fixed;left:-10000px;top:0;width:${PAGE_W}px;height:${PAGE_H}px;border:0`;
+      frame.onload = async () => {
+        try {
+          const doc = frame.contentDocument;
+          if (doc.fonts && doc.fonts.ready) await doc.fonts.ready;
+          await new Promise((r) => setTimeout(r, 300));
+          resolve(frame);
+        } catch (err) {
+          frame.remove();
+          reject(err);
+        }
+      };
+      document.body.append(frame);
+      frame.srcdoc = html;
+    });
+  }
+  async function rasterizePage(pageEl, css, bodyStyle) {
+    const xml = new XMLSerializer().serializeToString(pageEl);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${PAGE_W}" height="${PAGE_H}"><foreignObject x="0" y="0" width="${PAGE_W}" height="${PAGE_H}"><div xmlns="http://www.w3.org/1999/xhtml" dir="rtl" lang="ar" style="${bodyStyle}"><style><![CDATA[${css}]]></style>${xml}</div></foreignObject></svg>`;
+    const url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    const img2 = new Image();
+    img2.decoding = "sync";
+    await new Promise((resolve, reject) => {
+      img2.onload = resolve;
+      img2.onerror = () => reject(new Error("تعذّر رسم الورقة"));
+      img2.src = url;
+    });
+    if (img2.decode) await img2.decode().catch(() => {
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = PAGE_W * SCALE;
+    canvas.height = PAGE_H * SCALE;
+    const ctx = canvas.getContext("2d");
+    const draw = () => {
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img2, 0, 0, canvas.width, canvas.height);
+    };
+    draw();
+    await new Promise((r) => setTimeout(r, 120));
+    draw();
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
+    if (!blob) throw new Error("تعذّر تحويل الورقة إلى صورة");
+    return { bytes: new Uint8Array(await blob.arrayBuffer()), width: canvas.width, height: canvas.height };
+  }
+  function buildPdf(images) {
+    const enc = new TextEncoder();
+    const chunks = [];
+    const offsets = [];
+    let length = 0;
+    const push = (part) => {
+      const bytes = typeof part === "string" ? enc.encode(part) : part;
+      chunks.push(bytes);
+      length += bytes.length;
+    };
+    const obj = (n2, body) => {
+      offsets[n2] = length;
+      push(`${n2} 0 obj
+`);
+      for (const part of [].concat(body)) push(part);
+      push("\nendobj\n");
+    };
+    const n = images.length;
+    const kids = images.map((_, i) => `${3 + i * 3} 0 R`).join(" ");
+    push("%PDF-1.4\n%âãÏÓ\n");
+    obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+    obj(2, `<< /Type /Pages /Kids [${kids}] /Count ${n} >>`);
+    images.forEach((im, i) => {
+      const page = 3 + i * 3;
+      const content = `q ${A4_PT[0]} 0 0 ${A4_PT[1]} 0 0 cm /Im0 Do Q`;
+      obj(page, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${A4_PT[0]} ${A4_PT[1]}] /Resources << /XObject << /Im0 ${page + 2} 0 R >> >> /Contents ${page + 1} 0 R >>`);
+      obj(page + 1, [`<< /Length ${content.length} >>
+stream
+`, content, "\nendstream"]);
+      obj(page + 2, [
+        `<< /Type /XObject /Subtype /Image /Width ${im.width} /Height ${im.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bytes.length} >>
+stream
+`,
+        im.bytes,
+        "\nendstream"
+      ]);
+    });
+    const total = 3 + n * 3;
+    const xref = length;
+    push(`xref
+0 ${total}
+0000000000 65535 f 
+`);
+    for (let i = 1; i < total; i++) push(`${String(offsets[i]).padStart(10, "0")} 00000 n 
+`);
+    push(`trailer
+<< /Size ${total} /Root 1 0 R >>
+startxref
+${xref}
+%%EOF
+`);
+    const out = new Uint8Array(length);
+    let at = 0;
+    for (const c of chunks) {
+      out.set(c, at);
+      at += c.length;
+    }
+    return out;
+  }
+  async function htmlToPdf(html) {
+    const frame = await loadInFrame(html);
+    try {
+      const doc = frame.contentDocument;
+      const css = [...doc.querySelectorAll("style")].map((s) => s.textContent).join("\n").split("]]>").join("]]]]><![CDATA[>");
+      const cs = frame.contentWindow.getComputedStyle(doc.body);
+      const bodyStyle = [
+        `width:${PAGE_W}px`,
+        `height:${PAGE_H}px`,
+        "background:#fff",
+        "margin:0",
+        `font-family:${cs.fontFamily.replace(/"/g, "'")}`,
+        `font-size:${cs.fontSize}`,
+        `line-height:${cs.lineHeight}`,
+        `color:${cs.color}`,
+        "direction:rtl"
+      ].join(";");
+      const pages = [...doc.querySelectorAll(".page, .sheet-a4")];
+      if (!pages.length) throw new Error("المستند فارغ");
+      const images = [];
+      for (const p of pages) images.push(await rasterizePage(p, css, bodyStyle));
+      return new Blob([buildPdf(images)], { type: "application/pdf" });
+    } finally {
+      frame.remove();
+    }
+  }
+  function asciiName(fileName) {
+    const words = { "نسخة-البركة": "albaraka-backup", "عقد": "contract", "وصل": "receipt", "عقود-البركة": "albaraka" };
+    let n = String(fileName).replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+    for (const [ar, en] of Object.entries(words)) n = n.split(ar).join(en);
+    n = n.replace(/[^\x20-\x7e]/g, "").replace(/\s+/g, "-").replace(/-{2,}/g, "-").replace(/^-|-(?=\.)/g, "");
+    return /^[\w.-]+\.\w+$/.test(n) ? n : `document${(fileName.match(/\.\w+$/) || [".pdf"])[0]}`;
+  }
+  async function shareOrDownload(blob, fileName, title) {
+    const file = new File([blob], fileName, { type: blob.type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title });
+        return "shared";
+      } catch (err) {
+        if (err && err.name === "AbortError") return "cancelled";
+        if (err && err.name === "NotAllowedError") return "needs-tap";
+      }
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = asciiName(fileName);
+    document.body.append(a);
+    a.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 4e3);
+    return "downloaded";
+  }
+  var PAGE_W, PAGE_H, SCALE, A4_PT;
+  var init_webpdf = __esm({
+    "www/js/webpdf.js"() {
+      PAGE_W = 794;
+      PAGE_H = 1123;
+      SCALE = 2;
+      A4_PT = [595.28, 841.89];
     }
   });
 
@@ -2456,6 +2589,35 @@ ${main}`;
     await plugin.printHtml({ html, jobName, pageCount: countPages(html) });
     return "system";
   }
+  async function shareFromBrowser(html, fileName, title) {
+    toast("جارٍ تجهيز ملف PDF…");
+    let blob;
+    try {
+      blob = await htmlToPdf(html);
+    } catch {
+      toast("تعذّر تجهيز PDF هنا — ستُفتح الطباعة، ومنها اختر «حفظ كـ PDF»", "warn");
+      await printViaIframe(html);
+      return false;
+    }
+    let result = await shareOrDownload(blob, fileName, title);
+    if (result === "needs-tap") {
+      const yes = await ask("ملف PDF جاهز", { yes: "📤 مشاركة", no: "تنزيل" });
+      result = yes ? await shareOrDownload(blob, fileName, title) : "downloaded";
+      if (!yes) {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = fileName;
+        document.body.append(a);
+        a.click();
+        setTimeout(() => {
+          URL.revokeObjectURL(a.href);
+          a.remove();
+        }, 4e3);
+      }
+    }
+    if (result === "downloaded") toast("نُزّل ملف PDF", "ok");
+    return result === "shared";
+  }
   async function shareTextFile(text, { fileName, mimeType = "application/json", title = fileName } = {}) {
     const plugin = nativePlugin();
     if (!plugin || !plugin.shareFile) return false;
@@ -2470,10 +2632,7 @@ ${main}`;
   }
   async function shareDocument(html, { fileName = "عقد.pdf", title = "عقد" } = {}) {
     const plugin = nativePlugin();
-    if (!plugin || !plugin.sharePdf) {
-      toast("المشاركة كملف PDF متاحة داخل التطبيق على الهاتف فقط", "warn");
-      return false;
-    }
+    if (!plugin || !plugin.sharePdf) return shareFromBrowser(html, fileName, title);
     await plugin.sharePdf({ html, fileName, title, pageCount: countPages(html) });
     return true;
   }
@@ -2483,6 +2642,7 @@ ${main}`;
       init_util();
       init_tafqeet();
       init_ui();
+      init_webpdf();
       init_artwork();
       COPY_LABELS = {
         buyer: "نسخة المشتري",
@@ -2512,6 +2672,47 @@ ${main}`;
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
   window.addEventListener('load', fit);
 })();<\/script>`;
+    }
+  });
+
+  // www/js/doclist.js
+  function docRow(doc, onOpen) {
+    const isReceipt = doc.kind === "receipt";
+    const who = (isReceipt ? doc.buyerName : doc.buyer && doc.buyer.name) || "—";
+    const what = isReceipt ? doc.tool || "وصل" : [doc.machineType, doc.brand].filter(Boolean).join(" — ") || "عقد";
+    const open2 = () => onOpen(doc);
+    return h(
+      "div",
+      {
+        class: `docrow ${isReceipt ? "docrow--receipt" : ""}`,
+        role: "button",
+        tabindex: "0",
+        onclick: open2,
+        onkeydown: (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            open2();
+          }
+        }
+      },
+      h(
+        "div",
+        { class: "docrow__line" },
+        h("b", { class: "docrow__who", text: who }),
+        h("span", { class: "docrow__no", text: formatDocNumber(doc.number) })
+      ),
+      h(
+        "div",
+        { class: "docrow__line docrow__line--sub" },
+        h("span", { class: "docrow__what", text: what }),
+        h("span", { class: "docrow__date", text: formatDate(doc.date) })
+      )
+    );
+  }
+  var init_doclist = __esm({
+    "www/js/doclist.js"() {
+      init_ui();
+      init_util();
     }
   });
 
@@ -2552,15 +2753,15 @@ ${main}`;
     let zoom = 1;
     let fitZoom = 1;
     function applyZoom() {
-      frame.style.width = `${PAGE_W}px`;
-      frame.style.height = `${PAGE_H * pages}px`;
+      frame.style.width = `${PAGE_W2}px`;
+      frame.style.height = `${PAGE_H2 * pages}px`;
       frame.style.transform = `scale(${zoom})`;
-      stage.style.width = `${PAGE_W * zoom}px`;
-      stage.style.height = `${PAGE_H * pages * zoom}px`;
+      stage.style.width = `${PAGE_W2 * zoom}px`;
+      stage.style.height = `${PAGE_H2 * pages * zoom}px`;
     }
     function fit() {
       const available = scroll.clientWidth - 16;
-      fitZoom = Math.max(MIN_ZOOM, Math.min(1, available / PAGE_W));
+      fitZoom = Math.max(MIN_ZOOM, Math.min(1, available / PAGE_W2));
       zoom = fitZoom;
       applyZoom();
     }
@@ -2671,7 +2872,7 @@ ${main}`;
     requestAnimationFrame(fit);
     return { close };
   }
-  var PAGE_W, PAGE_H, MIN_ZOOM, MAX_ZOOM;
+  var PAGE_W2, PAGE_H2, MIN_ZOOM, MAX_ZOOM;
   var init_docviewer = __esm({
     "www/js/docviewer.js"() {
       init_db();
@@ -2681,8 +2882,8 @@ ${main}`;
       init_router();
       init_ui();
       init_util();
-      PAGE_W = 794;
-      PAGE_H = 1123;
+      PAGE_W2 = 794;
+      PAGE_H2 = 1123;
       MIN_ZOOM = 0.25;
       MAX_ZOOM = 2.5;
     }
@@ -3750,14 +3951,8 @@ ${main}`;
         return;
       }
       const blob = new Blob([text], { type: "application/json" });
-      const a = h("a", { href: URL.createObjectURL(blob), download: fileName });
-      document.body.append(a);
-      a.click();
-      setTimeout(() => {
-        URL.revokeObjectURL(a.href);
-        a.remove();
-      }, 1e3);
-      toast("صُدِّرت النسخة", "ok");
+      const result = await shareOrDownload(blob, fileName, "نسخة احتياطية");
+      if (result !== "cancelled") toast("صُدِّرت النسخة", "ok");
     }
     const importInput = h("input", { type: "file", accept: "application/json,.json", class: "hidden" });
     importInput.addEventListener("change", async () => {
@@ -3912,6 +4107,7 @@ ${main}`;
       init_customers();
       init_ui();
       init_print();
+      init_webpdf();
       init_router();
       init_util();
     }
@@ -3924,6 +4120,7 @@ ${main}`;
   init_router();
   init_ui();
   init_util();
+  init_print();
   register("home", () => Promise.resolve().then(() => (init_home(), home_exports)));
   register("contract", () => Promise.resolve().then(() => (init_contract(), contract_exports)));
   register("receipt", () => Promise.resolve().then(() => (init_receipt(), receipt_exports)));
@@ -3966,6 +4163,12 @@ ${main}`;
     start("home");
     document.getElementById("splash")?.remove();
     void current2;
+  }
+  if ("serviceWorker" in navigator && !isNative() && (location.protocol === "https:" || location.hostname === "localhost")) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").catch(() => {
+      });
+    });
   }
   window.addEventListener("error", (e) => {
     if (e.message) toast(`خطأ: ${e.message}`, "error");

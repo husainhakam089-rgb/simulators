@@ -112,6 +112,18 @@ try {
   const frameText = await page.frames()[1]?.evaluate(() => document.body.innerText).catch(() => '');
   check(frameText.includes('الحجم') && frameText.includes('نيوهولاند'), 'العقد ظاهر داخل المعاينة');
 
+  // المشاركة في المتصفح: PDF يُولَّد هنا ثم يُنزَّل (لا قائمة مشاركة في متصفح الاختبار)
+  const [download] = await Promise.all([
+    page.waitForEvent('download', { timeout: 20000 }),
+    page.click('.docview button:has-text("مشاركة")'),
+  ]);
+  const pdfPath = await download.path();
+  const { readFileSync } = await import('node:fs');
+  const pdfBytes = readFileSync(pdfPath);
+  const pdfPages = (pdfBytes.toString('latin1').match(/\/Type \/Page /g) || []).length;
+  check(pdfBytes.slice(0, 5).toString() === '%PDF-' && download.suggestedFilename().endsWith('.pdf') && pdfPages === 2,
+    `المشاركة في المتصفح تولّد PDF (${pdfPages} صفحة، ${Math.round(pdfBytes.length / 1024)} ك.ب، ${download.suggestedFilename()})`);
+
   await page.click('.docview__x');
   await page.waitForTimeout(300);
   check(!(await page.$('.docview')), 'زر الخروج يغلق المعاينة');

@@ -6,6 +6,7 @@ import * as settingsStore from './settings.js';
 import * as customers from './customers.js';
 import { ask, h, photoField, textArea, textField, toast } from './ui.js';
 import { shareTextFile } from './print.js';
+import { shareOrDownload } from './webpdf.js';
 import { go } from './router.js';
 import { digitsOnly, formatDocNumber, setDigitStyle } from './util.js';
 
@@ -123,12 +124,10 @@ export async function render(root) {
       toast('اختر أين تحفظ النسخة', 'ok');
       return;
     }
+    // في المتصفح (النسخة الأونلاين): قائمة المشاركة إن وُجدت، وإلا التنزيل
     const blob = new Blob([text], { type: 'application/json' });
-    const a = h('a', { href: URL.createObjectURL(blob), download: fileName });
-    document.body.append(a);
-    a.click();
-    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-    toast('صُدِّرت النسخة', 'ok');
+    const result = await shareOrDownload(blob, fileName, 'نسخة احتياطية');
+    if (result !== 'cancelled') toast('صُدِّرت النسخة', 'ok');
   }
 
   const importInput = h('input', { type: 'file', accept: 'application/json,.json', class: 'hidden' });

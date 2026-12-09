@@ -3,3 +3,4 @@ android/
 ios/
 *.apk
 *.aab
+web-dist/

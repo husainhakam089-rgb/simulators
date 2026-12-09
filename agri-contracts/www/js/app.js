@@ -6,6 +6,7 @@ import * as settingsStore from './settings.js';
 import { current, go, mount, onNavigate, register, start } from './router.js';
 import { h, toast } from './ui.js';
 import { setDigitStyle } from './util.js';
+import { isNative } from './print.js';
 
 register('home', () => import('./home.js'));
 register('contract', () => import('./contract.js'));
@@ -53,6 +54,14 @@ async function boot() {
 
   document.getElementById('splash')?.remove();
   void current;
+}
+
+// النسخة الأونلاين: عامل الخدمة يحفظ ملفات التطبيق على الجهاز فيفتح بلا
+// إنترنت بعد أول زيارة. لا يُسجَّل داخل تطبيق الهاتف ولا من ملف محلي.
+if ('serviceWorker' in navigator && !isNative() && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => { /* بلا عامل: يعمل بالإنترنت */ });
+  });
 }
 
 window.addEventListener('error', (e) => {
